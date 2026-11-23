@@ -1,7 +1,6 @@
 import type { CalculationResult, ProductConfig } from '../domain/types';
 import { formatMatSizePair } from '../domain/dimensionLabels';
 import { mm } from '../domain/eskd';
-import { getCalculatedLayoutWidthMm } from './drawingSizeMetrics';
 
 type Props = {
   x: number;
@@ -14,32 +13,24 @@ type Props = {
 const LINE_HEIGHT_MM = 6;
 const FONT_SIZE = 14;
 
-/** Запрашиваемый и расчётный размер ковра (как на эталонном чертеже). */
+/** Запрашиваемый размер ковра, кант и количество на листе. */
 export const DrawingSizeInfo = ({ x, y, config, calculation, width }: Props) => {
-  const calculatedWidthMm = getCalculatedLayoutWidthMm(calculation);
   const requested = formatMatSizePair(config.orderWidthMm, config.orderLengthMm);
-  const calculated = formatMatSizePair(calculatedWidthMm, config.totalLengthMm);
   const withKant =
     calculation.kantEnabled
       ? formatMatSizePair(calculation.kantOverallWidthMm, calculation.kantOverallLengthMm)
       : undefined;
   const maxWidth = width != null ? width - mm(2) : undefined;
   const carpetCount = calculation.carpetCount || 1;
-  const countY = y + mm(LINE_HEIGHT_MM * (withKant ? 3 : 2));
+  const countY = y + mm(LINE_HEIGHT_MM * (withKant ? 2 : 1));
 
   return (
     <g className="sheet-size-info">
       <SizeLine x={x} y={y} text={`Запрашиваемый размер ковра ${requested}`} maxWidth={maxWidth} />
-      <SizeLine
-        x={x}
-        y={y + mm(LINE_HEIGHT_MM)}
-        text={`Расчетный размер ковра ${calculated}`}
-        maxWidth={maxWidth}
-      />
       {withKant && (
         <SizeLine
           x={x}
-          y={y + mm(LINE_HEIGHT_MM * 2)}
+          y={y + mm(LINE_HEIGHT_MM)}
           text={`Размер с кантом ${withKant}`}
           maxWidth={maxWidth}
         />

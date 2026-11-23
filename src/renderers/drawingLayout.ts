@@ -60,7 +60,7 @@ export const computeSheetLayout = ({ hasCableAnnotation, hasKantSizeLine = false
   const sizeInfoY = approvalY + mm(APPROVAL_BLOCK_HEIGHT_MM) + mm(4);
 
   const specX = rightColX;
-  const specY = sizeInfoY + mm(hasKantSizeLine ? 30 : 22);
+  const specY = sizeInfoY + mm(hasKantSizeLine ? 24 : 16);
 
   const mainTop = frame.top + mm(2);
   const mainBottom = titleBlockY - mm(2);
