@@ -9,6 +9,7 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { useRef } from 'react';
+import type { ProductKind } from '../domain/types';
 import { Button } from './ui/Button';
 import { DropdownMenu, DropdownMenuItem } from './ui/DropdownMenu';
 
@@ -19,6 +20,8 @@ export type TopBarStatus = {
 
 type Props = {
   projectName: string;
+  productKind: ProductKind;
+  onProductKind: (kind: ProductKind) => void;
   onProjectName: (value: string) => void;
   onOpenProjects: () => void;
   onNewProject: () => void;
@@ -31,6 +34,8 @@ type Props = {
 
 export const TopBar = ({
   projectName,
+  productKind,
+  onProductKind,
   onProjectName,
   onOpenProjects,
   onNewProject,
@@ -46,21 +51,38 @@ export const TopBar = ({
     <header className="topbar">
       <div className="topbar__brand">
         <div className="topbar__logo" aria-hidden>
-          <Layers3 size={20} />
+          <Layers3 size={18} />
         </div>
-        <div className="topbar__titles">
-          <h1 className="topbar__app-name">Конфигуратор грязезащиты</h1>
-          <div className="topbar__project-row">
-            <input
-              ref={projectInputRef}
-              className="topbar__project-input"
-              value={projectName}
-              onChange={(event) => onProjectName(event.target.value)}
-              aria-label="Название проекта"
-            />
-          </div>
-        </div>
+        <h1 className="topbar__app-name">Конфигуратор грязезащиты</h1>
       </div>
+
+      <div className="topbar__mode" role="group" aria-label="Режим изделия">
+        <button
+          type="button"
+          className={`topbar__mode-btn${productKind === 'aluminum' ? ' topbar__mode-btn--active' : ''}`}
+          onClick={() => onProductKind('aluminum')}
+          disabled={isExporting}
+        >
+          Алюминий
+        </button>
+        <button
+          type="button"
+          className={`topbar__mode-btn${productKind === 'optimaPro' ? ' topbar__mode-btn--active' : ''}`}
+          onClick={() => onProductKind('optimaPro')}
+          disabled={isExporting}
+        >
+          Optima Pro
+        </button>
+      </div>
+
+      <input
+        ref={projectInputRef}
+        className="topbar__project-input"
+        value={projectName}
+        onChange={(event) => onProjectName(event.target.value)}
+        aria-label="Название проекта"
+        placeholder="Название проекта"
+      />
 
       {statusMessage && (
         <p className={`topbar__message topbar__message--${statusMessage.tone ?? 'success'}`} role="status">

@@ -1,5 +1,8 @@
 import type { CableLayout, CableLayoutMode } from './cableLayout';
 import type { FitAction } from './gapFit';
+import type { OptimaProConfig } from './optima/types';
+
+export type { OptimaProConfig };
 
 export type CompressionAllowance = {
   minMm: number;
@@ -34,7 +37,11 @@ export type Strip = {
   note?: string;
 };
 
+export type ProductKind = 'aluminum' | 'optimaPro';
+
 export type ProductConfig = {
+  /** Алюминиевый режим (по умолчанию для старых сохранений). */
+  kind?: 'aluminum';
   id: string;
   projectName: string;
   clientName?: string;
@@ -70,6 +77,18 @@ export type ProductConfig = {
   createdAt: string;
   updatedAt: string;
 };
+
+/** Проект любого режима конфигуратора. */
+export type AnyProjectConfig = ProductConfig | OptimaProConfig;
+
+export const isOptimaProConfig = (config: AnyProjectConfig): config is OptimaProConfig =>
+  config.kind === 'optimaPro';
+
+export const isAluminumConfig = (config: AnyProjectConfig): config is ProductConfig =>
+  config.kind !== 'optimaPro';
+
+export const getProjectKind = (config: AnyProjectConfig): ProductKind =>
+  isOptimaProConfig(config) ? 'optimaPro' : 'aluminum';
 
 export type LayoutPreset = {
   id: string;

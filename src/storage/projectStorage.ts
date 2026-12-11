@@ -1,13 +1,23 @@
-import type { ProductConfig } from '../domain/types';
+import { normalizeOptimaConfig } from '../domain/optima/createConfig';
+import type { AnyProjectConfig, OptimaProConfig, ProductConfig } from '../domain/types';
+import { isOptimaProConfig } from '../domain/types';
 
 const STORAGE_KEY = 'mudguard-projects-v1';
 
 type StorageShape = {
-  projects: ProductConfig[];
+  projects: AnyProjectConfig[];
   lastOpenedProjectId?: string;
 };
 
 const fallback: StorageShape = { projects: [] };
+
+const migrateProject = (raw: AnyProjectConfig): AnyProjectConfig => {
+  if (isOptimaProConfig(raw)) {
+    return normalizeOptimaConfig(raw);
+  }
+  const aluminum = raw as ProductConfig;
+  return { ...aluminum, kind: aluminum.kind ?? 'aluminum' };
+};
 
 export const loadStorage = (): StorageShape => {
   try {
@@ -15,7 +25,7 @@ export const loadStorage = (): StorageShape => {
     if (!raw) return fallback;
     const parsed = JSON.parse(raw) as StorageShape;
     return {
-      projects: parsed.projects ?? [],
+      projects: (parsed.projects ?? []).map(migrateProject),
       lastOpenedProjectId: parsed.lastOpenedProjectId,
     };
   } catch {
@@ -27,15 +37,16 @@ export const saveStorage = (data: StorageShape): void => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
 };
 
-export const upsertProject = (project: ProductConfig): void => {
+export const upsertProject = (project: AnyProjectConfig): void => {
   const data = loadStorage();
-  const existingIndex = data.projects.findIndex((item) => item.id === project.id);
+  const normalized = migrateProject(project);
+  const existingIndex = data.projects.findIndex((item) => item.id === normalized.id);
   if (existingIndex >= 0) {
-    data.projects[existingIndex] = project;
+    data.projects[existingIndex] = normalized;
   } else {
-    data.projects.unshift(project);
+    data.projects.unshift(normalized);
   }
-  data.lastOpenedProjectId = project.id;
+  data.lastOpenedProjectId = normalized.id;
   saveStorage(data);
 };
 
@@ -47,3 +58,5 @@ export const deleteProjectById = (projectId: string): void => {
   }
   saveStorage(data);
 };
+
+export type { OptimaProConfig };

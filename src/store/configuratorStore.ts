@@ -20,25 +20,58 @@ import {
 } from '../domain/layoutRules';
 import { clampDrawingComment } from '../domain/drawingComment';
 import { clampCarpetCount } from '../domain/carpetCount';
-import type { DimensionSource, LayoutPreset, ModuleType, ProductConfig, Strip } from '../domain/types';
-import { clampCableCount, clampCableEdgeOffset, clampCableSpacing, clampCarpetLengthMm, clampCarpetWidthMm, clampMm } from '../domain/numbers';
+import {
+  createOptimaProConfig,
+  normalizeOptimaConfig,
+  withOptimaUpdatedAt,
+} from '../domain/optima/createConfig';
+import { clampOptimaModules, snapMmToModules } from '../domain/optima/geometry';
+import { OPTIMA_KIT_PRESETS } from '../domain/optima/presets';
+import { optimaCellKey, pruneModuleColors } from '../domain/optima/paint';
+import type { OptimaColorId } from '../domain/optima/types';
+import type {
+  AnyProjectConfig,
+  DimensionSource,
+  LayoutPreset,
+  ModuleType,
+  ProductConfig,
+  ProductKind,
+  Strip,
+} from '../domain/types';
+import { getProjectKind, isAluminumConfig, isOptimaProConfig } from '../domain/types';
+import {
+  clampCableCount,
+  clampCableEdgeOffset,
+  clampCableSpacing,
+  clampCarpetLengthMm,
+  clampCarpetWidthMm,
+  clampMm,
+} from '../domain/numbers';
 import { productionConstants } from '../domain/validation';
 import { createDemoProjects, demoProjectIdSet } from '../data/demoProjects';
 import { deleteProjectById, loadStorage, upsertProject } from '../storage/projectStorage';
+
 type ViewTab = 'constructor' | 'drawing' | 'spec';
 
 type StoreState = {
-  config: ProductConfig;
+  config: AnyProjectConfig;
   selectedStripId?: string;
   activeTab: ViewTab;
-  projects: ProductConfig[];
+  projects: AnyProjectConfig[];
   applyPresetWarning?: string;
   stripActionWarning?: string;
   setActiveTab: (tab: ViewTab) => void;
-  setProjectMeta: (key: 'projectName' | 'clientName' | 'managerName' | 'drawingComment', value: string) => void;
+  switchProductKind: (kind: ProductKind) => void;
+  setProjectMeta: (
+    key: 'projectName' | 'clientName' | 'managerName' | 'drawingComment',
+    value: string,
+  ) => void;
   setDimensions: (
     partial: Partial<
-      Pick<ProductConfig, 'orderWidthMm' | 'orderLengthMm' | 'defaultStripWidthMm' | 'dimensionSource' | 'cableEdgeOffsetMm'>
+      Pick<
+        ProductConfig,
+        'orderWidthMm' | 'orderLengthMm' | 'defaultStripWidthMm' | 'dimensionSource' | 'cableEdgeOffsetMm'
+      >
     >,
   ) => void;
   addStrip: (type: ModuleType, widthMm?: number, afterSelected?: boolean) => void;
@@ -55,12 +88,18 @@ type StoreState = {
   setCarpetCount: (carpetCount: number) => void;
   setCableLayout: (
     partial: Partial<
-      Pick<
-        ProductConfig,
-        'cableLayoutMode' | 'manualCableCount' | 'manualCableSpacingMm' | 'cableEdgeOffsetMm'
-      >
+      Pick<ProductConfig, 'cableLayoutMode' | 'manualCableCount' | 'manualCableSpacingMm' | 'cableEdgeOffsetMm'>
     >,
   ) => void;
+  setOptimaGrid: (partial: { cols?: number; rows?: number }) => void;
+  setOptimaSizeMm: (partial: { widthMm?: number; lengthMm?: number }) => void;
+  setOptimaHasKant: (hasKant: boolean) => void;
+  setOptimaBaseColor: (color: OptimaColorId) => void;
+  setOptimaBrushColor: (color: OptimaColorId) => void;
+  setOptimaKantColor: (color: OptimaColorId) => void;
+  paintOptimaModule: (col: number, row: number) => void;
+  applyOptimaKitPreset: (presetId: 'mini' | 'standard' | 'max') => void;
+  clearOptimaPaint: () => void;
   newProject: (projectName?: string) => void;
   saveCurrentProject: () => void;
   loadProject: (projectId: string) => void;
@@ -68,11 +107,9 @@ type StoreState = {
   loadDemoProjects: () => void;
 };
 
-/** Синхронизирует габариты полотна с заказными размерами (без изменения раскладки). */
 const syncOrderDimensions = (config: ProductConfig): ProductConfig => {
   const source = config.dimensionSource ?? 'carpet';
   const carpet = resolveCarpetDimensions(config.orderWidthMm, config.orderLengthMm, source);
-
   return {
     ...config,
     totalWidthMm: carpet.totalWidthMm,
@@ -80,13 +117,14 @@ const syncOrderDimensions = (config: ProductConfig): ProductConfig => {
   };
 };
 
-const normalizeConfig = (config: ProductConfig): ProductConfig => {
+const normalizeAluminumConfig = (config: ProductConfig): ProductConfig => {
   const dimensionSource: DimensionSource = config.dimensionSource ?? 'carpet';
   const orderWidthMm = config.orderWidthMm ?? config.totalWidthMm;
   const orderLengthMm = config.orderLengthMm ?? config.totalLengthMm;
 
   return syncOrderDimensions({
     ...config,
+    kind: 'aluminum',
     dimensionSource,
     orderWidthMm: clampCarpetLengthMm(orderWidthMm),
     orderLengthMm: clampCarpetWidthMm(orderLengthMm),
@@ -103,23 +141,24 @@ const normalizeConfig = (config: ProductConfig): ProductConfig => {
   });
 };
 
+const normalizeAny = (config: AnyProjectConfig): AnyProjectConfig =>
+  isOptimaProConfig(config) ? normalizeOptimaConfig(config) : normalizeAluminumConfig(config);
+
 const applyPatternToWidth = (config: ProductConfig): ProductConfig => {
   const pattern = config.layoutPattern;
   if (!config.autoFillEnabled || !pattern?.length) return config;
-
   const targetWidth = getOrderTargetDimensions(config).totalWidthMm;
-  const strips = rebuildLayoutToTargetWidth(pattern, targetWidth);
-
-  return { ...config, strips };
+  return { ...config, strips: rebuildLayoutToTargetWidth(pattern, targetWidth) };
 };
 
-const createNewProject = (): ProductConfig => {
+const createAluminumProject = (): ProductConfig => {
   const now = new Date().toISOString();
   const orderWidthMm = 1000;
   const orderLengthMm = 1500;
   const carpet = resolveCarpetDimensions(orderWidthMm, orderLengthMm, 'carpet');
 
   return {
+    kind: 'aluminum',
     id: crypto.randomUUID(),
     projectName: 'Новый проект',
     clientName: '',
@@ -145,47 +184,83 @@ const createNewProject = (): ProductConfig => {
   };
 };
 
-const withUpdatedAt = (config: ProductConfig): ProductConfig => ({ ...config, updatedAt: new Date().toISOString() });
+const withAluminumUpdatedAt = (config: ProductConfig): ProductConfig => ({
+  ...config,
+  updatedAt: new Date().toISOString(),
+});
+
+const touchConfig = (config: AnyProjectConfig): AnyProjectConfig =>
+  isOptimaProConfig(config) ? withOptimaUpdatedAt(config) : withAluminumUpdatedAt(config);
 
 const initialStorage = loadStorage();
-const initialProject = normalizeConfig(
+const initialRaw =
   initialStorage.projects.find((item) => item.id === initialStorage.lastOpenedProjectId) ??
-    initialStorage.projects[0] ??
-    createNewProject(),
-);
+  initialStorage.projects[0] ??
+  createAluminumProject();
+const initialProject = normalizeAny(initialRaw);
 
 export const useConfiguratorStore = create<StoreState>((set, get) => ({
   config: initialProject,
-  selectedStripId: initialProject.strips[0]?.id,
+  selectedStripId: isAluminumConfig(initialProject) ? initialProject.strips[0]?.id : undefined,
   activeTab: 'constructor',
-  projects: initialStorage.projects.map(normalizeConfig),
+  projects: initialStorage.projects.map(normalizeAny),
   applyPresetWarning: undefined,
   stripActionWarning: undefined,
+
   setActiveTab: (activeTab) => set({ activeTab }),
+
+  switchProductKind: (kind) => {
+    const current = get().config;
+    if (getProjectKind(current) === kind) return;
+    const name = current.projectName?.trim();
+    if (kind === 'optimaPro') {
+      const project = createOptimaProConfig(name && !name.startsWith('Новый') ? name : 'Новый проект Optima Pro');
+      set({
+        config: project,
+        selectedStripId: undefined,
+        stripActionWarning: undefined,
+        applyPresetWarning: undefined,
+        activeTab: 'constructor',
+      });
+      return;
+    }
+    const project = createAluminumProject();
+    if (name && !name.includes('Optima')) project.projectName = name;
+    set({
+      config: project,
+      selectedStripId: undefined,
+      stripActionWarning: undefined,
+      applyPresetWarning: undefined,
+      activeTab: 'constructor',
+    });
+  },
+
   setProjectMeta: (key, value) =>
     set((state) => ({
-      config: withUpdatedAt({
+      config: touchConfig({
         ...state.config,
         [key]: key === 'drawingComment' ? clampDrawingComment(value) : value,
       }),
     })),
+
   setDimensions: (partial) =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const next = { ...state.config, ...partial };
       if (partial.orderWidthMm !== undefined) next.orderWidthMm = clampCarpetLengthMm(partial.orderWidthMm);
       if (partial.orderLengthMm !== undefined) next.orderLengthMm = clampCarpetWidthMm(partial.orderLengthMm);
       if (partial.defaultStripWidthMm !== undefined) next.defaultStripWidthMm = clampMm(partial.defaultStripWidthMm);
-      if (partial.cableEdgeOffsetMm !== undefined) next.cableEdgeOffsetMm = clampCableEdgeOffset(partial.cableEdgeOffsetMm);
+      if (partial.cableEdgeOffsetMm !== undefined) {
+        next.cableEdgeOffsetMm = clampCableEdgeOffset(partial.cableEdgeOffsetMm);
+      }
       if (partial.dimensionSource !== undefined) {
         next.dimensionSource = partial.dimensionSource;
         if (partial.dimensionSource === 'pit') next.hasOuterKant = false;
       }
 
       const synced = syncOrderDimensions(next);
-      const widthChanged =
-        partial.orderWidthMm !== undefined || partial.dimensionSource !== undefined;
-      const lengthChanged =
-        partial.orderLengthMm !== undefined || partial.dimensionSource !== undefined;
+      const widthChanged = partial.orderWidthMm !== undefined || partial.dimensionSource !== undefined;
+      const lengthChanged = partial.orderLengthMm !== undefined || partial.dimensionSource !== undefined;
       let refilled = widthChanged ? applyPatternToWidth(synced) : synced;
 
       if (lengthChanged && refilled.cableLayoutMode === 'manual') {
@@ -194,31 +269,28 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           refilled.manualCableCount,
           refilled.manualCableSpacingMm,
         );
-        if (cableSync) {
-          refilled = { ...refilled, ...cableSync };
-        }
+        if (cableSync) refilled = { ...refilled, ...cableSync };
       }
 
       return {
-        config: withUpdatedAt(refilled),
+        config: withAluminumUpdatedAt(refilled),
         selectedStripId: widthChanged ? refilled.strips[0]?.id : state.selectedStripId,
       };
     }),
+
   addStrip: (type, _widthMm, afterSelected = true) =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const strip = createStrip(type);
       const strips = [...state.config.strips];
       const selectedIndex = strips.findIndex((item) => item.id === state.selectedStripId);
       const preferredInsertAt = afterSelected && selectedIndex >= 0 ? selectedIndex + 1 : strips.length;
-
-      const insertAt = preferredInsertAt;
-      if (type === 'scraper' && !canInsertScraperAt(insertAt)) {
+      if (type === 'scraper' && !canInsertScraperAt(preferredInsertAt)) {
         return {
           stripActionWarning: `${SCRAPER_AT_START_WARNING} Добавьте сначала широкую планку.`,
         };
       }
-
-      strips.splice(insertAt, 0, strip);
+      strips.splice(preferredInsertAt, 0, strip);
       const normalized = normalizeStrips(strips);
       const targetWidth = getOrderTargetDimensions(state.config).totalWidthMm;
       if (computeLayoutWidth(normalized) > targetWidth + 0.01) {
@@ -226,21 +298,21 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           stripActionWarning: `Не удалось добавить профиль: превышена заказная ширина ковра (${Math.round(targetWidth)} мм). Удалите лишние планки.`,
         };
       }
-
       return {
-        config: withUpdatedAt(
+        config: withAluminumUpdatedAt(
           syncOrderDimensions({ ...state.config, strips: normalized, autoFillEnabled: false }),
         ),
         selectedStripId: strip.id,
         stripActionWarning: undefined,
       };
     }),
+
   addMultipleStrips: (type, count) =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const strips = [...state.config.strips];
       const addCount = Math.max(1, count);
       const targetWidth = getOrderTargetDimensions(state.config).totalWidthMm;
-
       for (let index = 0; index < addCount; index += 1) {
         if (type === 'scraper' && strips.length === 0) {
           return {
@@ -248,51 +320,14 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           };
         }
         strips.push(createStrip(type));
-        const normalized = normalizeStrips(strips);
-        if (computeLayoutWidth(normalized) > targetWidth + 0.01) {
+        if (computeLayoutWidth(normalizeStrips(strips)) > targetWidth + 0.01) {
           return {
             stripActionWarning: `Не удалось добавить профили: превышена заказная ширина ковра (${Math.round(targetWidth)} мм).`,
           };
         }
       }
-      const normalized = normalizeStrips(strips);
       return {
-        config: withUpdatedAt(
-          syncOrderDimensions({ ...state.config, strips: normalized, autoFillEnabled: false }),
-        ),
-        stripActionWarning: undefined,
-      };
-    }),
-  removeStrip: (stripId) =>
-    set((state) => {
-      const strips = state.config.strips.filter((strip) => strip.id !== stripId);
-      return {
-        config: withUpdatedAt(
-          syncOrderDimensions({ ...state.config, strips: normalizeStrips(strips), autoFillEnabled: false }),
-        ),
-        selectedStripId: strips[0]?.id,
-        stripActionWarning: undefined,
-      };
-    }),
-  selectStrip: (selectedStripId) => set({ selectedStripId }),
-  updateSelectedStrip: (partial) =>
-    set((state) => {
-      if (!state.selectedStripId) return state;
-      const strips = state.config.strips.map((strip) => {
-        if (strip.id !== state.selectedStripId) return strip;
-        const nextType = partial.type ?? strip.type;
-        return {
-          ...strip,
-          ...partial,
-          type: nextType,
-          widthMm: getStripNominalWidth(nextType),
-        };
-      });
-      if (hasScraperAtStart(strips)) {
-        return { stripActionWarning: SCRAPER_AT_START_WARNING };
-      }
-      return {
-        config: withUpdatedAt(
+        config: withAluminumUpdatedAt(
           syncOrderDimensions({
             ...state.config,
             strips: normalizeStrips(strips),
@@ -302,26 +337,71 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
         stripActionWarning: undefined,
       };
     }),
+
+  removeStrip: (stripId) =>
+    set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
+      const strips = state.config.strips.filter((strip) => strip.id !== stripId);
+      return {
+        config: withAluminumUpdatedAt(
+          syncOrderDimensions({
+            ...state.config,
+            strips: normalizeStrips(strips),
+            autoFillEnabled: false,
+          }),
+        ),
+        selectedStripId: strips[0]?.id,
+        stripActionWarning: undefined,
+      };
+    }),
+
+  selectStrip: (selectedStripId) => set({ selectedStripId }),
+
+  updateSelectedStrip: (partial) =>
+    set((state) => {
+      if (!isAluminumConfig(state.config) || !state.selectedStripId) return state;
+      const strips = state.config.strips.map((strip) => {
+        if (strip.id !== state.selectedStripId) return strip;
+        const nextType = partial.type ?? strip.type;
+        return { ...strip, ...partial, type: nextType, widthMm: getStripNominalWidth(nextType) };
+      });
+      if (hasScraperAtStart(strips)) {
+        return { stripActionWarning: SCRAPER_AT_START_WARNING };
+      }
+      return {
+        config: withAluminumUpdatedAt(
+          syncOrderDimensions({
+            ...state.config,
+            strips: normalizeStrips(strips),
+            autoFillEnabled: false,
+          }),
+        ),
+        stripActionWarning: undefined,
+      };
+    }),
+
   applyPreset: (preset) =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const targetWidth = getOrderTargetDimensions(state.config).totalWidthMm;
       const { strips, warning } = buildStripsFromPattern(preset.pattern, targetWidth);
-
-      const nextConfig = syncOrderDimensions({
-        ...state.config,
-        strips,
-        layoutPattern: preset.pattern,
-        autoFillEnabled: true,
-      });
-
       return {
-        config: withUpdatedAt(nextConfig),
+        config: withAluminumUpdatedAt(
+          syncOrderDimensions({
+            ...state.config,
+            strips,
+            layoutPattern: preset.pattern,
+            autoFillEnabled: true,
+          }),
+        ),
         selectedStripId: strips[0]?.id,
         applyPresetWarning: warning,
       };
     }),
+
   autoFillRemainder: () =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const rawPattern =
         state.config.autoFillEnabled && state.config.layoutPattern?.length
           ? state.config.layoutPattern
@@ -333,12 +413,10 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
             'Сначала соберите на полотне комбинацию профилей — она будет повторяться на всю ширину.',
         };
       }
-
       const targetWidth = getOrderTargetDimensions(state.config).totalWidthMm;
       const strips = rebuildLayoutToTargetWidth(pattern, targetWidth);
-
       return {
-        config: withUpdatedAt(
+        config: withAluminumUpdatedAt(
           syncOrderDimensions({
             ...state.config,
             strips,
@@ -350,54 +428,59 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
         stripActionWarning: undefined,
       };
     }),
+
   clearAllStrips: () =>
-    set((state) => ({
-      config: withUpdatedAt({
-        ...state.config,
-        strips: [],
-        autoFillEnabled: false,
-      }),
-      selectedStripId: undefined,
-      stripActionWarning: undefined,
-    })),
+    set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
+      return {
+        config: withAluminumUpdatedAt({ ...state.config, strips: [], autoFillEnabled: false }),
+        selectedStripId: undefined,
+        stripActionWarning: undefined,
+      };
+    }),
+
   setFitToOrderSize: (fitToOrderSize) =>
-    set((state) => ({
-      config: withUpdatedAt({ ...state.config, fitToOrderSize }),
-    })),
+    set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
+      return { config: withAluminumUpdatedAt({ ...state.config, fitToOrderSize }) };
+    }),
+
   setNarrowWidthDiscountEnabled: (narrowWidthDiscountEnabled) =>
-    set((state) => ({
-      config: withUpdatedAt({ ...state.config, narrowWidthDiscountEnabled }),
-    })),
+    set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
+      return { config: withAluminumUpdatedAt({ ...state.config, narrowWidthDiscountEnabled }) };
+    }),
+
   setHasOuterKant: (hasOuterKant) =>
-    set((state) => ({
-      config: withUpdatedAt({
-        ...state.config,
-        hasOuterKant: state.config.dimensionSource === 'pit' ? false : hasOuterKant,
-      }),
-    })),
+    set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
+      return {
+        config: withAluminumUpdatedAt({
+          ...state.config,
+          hasOuterKant: state.config.dimensionSource === 'pit' ? false : hasOuterKant,
+        }),
+      };
+    }),
+
   setCarpetCount: (carpetCount) =>
     set((state) => ({
-      config: withUpdatedAt({ ...state.config, carpetCount: clampCarpetCount(carpetCount) }),
+      config: touchConfig({ ...state.config, carpetCount: clampCarpetCount(carpetCount) }),
     })),
+
   setCableLayout: (partial) =>
     set((state) => {
+      if (!isAluminumConfig(state.config)) return state;
       const switchingToManual =
         partial.cableLayoutMode === 'manual' && state.config.cableLayoutMode !== 'manual';
       const length = state.config.totalLengthMm;
-
       const next: ProductConfig = {
         ...state.config,
         ...partial,
         cableLayoutMode: partial.cableLayoutMode ?? state.config.cableLayoutMode ?? 'auto',
       };
-
       if (switchingToManual) {
         const autoLayout = computeCableLayout(length);
-        const synced = syncManualCableSettings(
-          length,
-          autoLayout?.count,
-          autoLayout?.spacingsMm[0],
-        );
+        const synced = syncManualCableSettings(length, autoLayout?.count, autoLayout?.spacingsMm[0]);
         if (synced) {
           next.manualCableCount = synced.manualCableCount;
           next.manualCableSpacingMm = synced.manualCableSpacingMm;
@@ -417,15 +500,148 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           next.manualCableSpacingMm = synced.manualCableSpacingMm;
         }
       }
-
-      return { config: withUpdatedAt(next) };
+      return { config: withAluminumUpdatedAt(next) };
     }),
+
+  setOptimaGrid: (partial) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      const cols = clampOptimaModules(partial.cols ?? state.config.cols);
+      const rows = clampOptimaModules(partial.rows ?? state.config.rows);
+      return {
+        config: withOptimaUpdatedAt({
+          ...state.config,
+          cols,
+          rows,
+          moduleColors: pruneModuleColors(
+            state.config.moduleColors,
+            cols,
+            rows,
+            state.config.baseColor,
+          ),
+        }),
+      };
+    }),
+
+  setOptimaSizeMm: (partial) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      const cols =
+        partial.widthMm !== undefined
+          ? snapMmToModules(partial.widthMm, state.config.hasKant)
+          : state.config.cols;
+      const rows =
+        partial.lengthMm !== undefined
+          ? snapMmToModules(partial.lengthMm, state.config.hasKant)
+          : state.config.rows;
+      return {
+        config: withOptimaUpdatedAt({
+          ...state.config,
+          cols,
+          rows,
+          moduleColors: pruneModuleColors(
+            state.config.moduleColors,
+            cols,
+            rows,
+            state.config.baseColor,
+          ),
+        }),
+      };
+    }),
+
+  setOptimaHasKant: (hasKant) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      return { config: withOptimaUpdatedAt({ ...state.config, hasKant }) };
+    }),
+
+  setOptimaBaseColor: (color) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      return {
+        config: withOptimaUpdatedAt({
+          ...state.config,
+          baseColor: color,
+          brushColor: color,
+          moduleColors: pruneModuleColors(state.config.moduleColors, state.config.cols, state.config.rows, color),
+        }),
+      };
+    }),
+
+  setOptimaBrushColor: (color) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      return { config: withOptimaUpdatedAt({ ...state.config, brushColor: color }) };
+    }),
+
+  setOptimaKantColor: (color) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      return { config: withOptimaUpdatedAt({ ...state.config, kantColor: color }) };
+    }),
+
+  paintOptimaModule: (col, row) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      if (col < 0 || row < 0 || col >= state.config.cols || row >= state.config.rows) return state;
+      const key = optimaCellKey(col, row);
+      const nextColors = { ...state.config.moduleColors };
+      if (state.config.brushColor === state.config.baseColor) {
+        delete nextColors[key];
+      } else {
+        nextColors[key] = state.config.brushColor;
+      }
+      return {
+        config: withOptimaUpdatedAt({
+          ...state.config,
+          moduleColors: pruneModuleColors(
+            nextColors,
+            state.config.cols,
+            state.config.rows,
+            state.config.baseColor,
+          ),
+        }),
+      };
+    }),
+
+  applyOptimaKitPreset: (presetId) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      const preset = OPTIMA_KIT_PRESETS.find((item) => item.id === presetId);
+      if (!preset) return state;
+      return {
+        config: withOptimaUpdatedAt({
+          ...state.config,
+          cols: preset.cols,
+          rows: preset.rows,
+          hasKant: true,
+          moduleColors: {},
+          kantColor: state.config.baseColor,
+        }),
+      };
+    }),
+
+  clearOptimaPaint: () =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      return { config: withOptimaUpdatedAt({ ...state.config, moduleColors: {} }) };
+    }),
+
   newProject: (projectName) => {
-    const project = createNewProject();
-    const trimmedName = projectName?.trim();
-    if (trimmedName) {
-      project.projectName = trimmedName;
+    const kind = getProjectKind(get().config);
+    if (kind === 'optimaPro') {
+      const project = createOptimaProConfig(projectName?.trim() || 'Новый проект Optima Pro');
+      set({
+        config: project,
+        selectedStripId: undefined,
+        stripActionWarning: undefined,
+        applyPresetWarning: undefined,
+      });
+      return;
     }
+    const project = createAluminumProject();
+    const trimmedName = projectName?.trim();
+    if (trimmedName) project.projectName = trimmedName;
     set({
       config: project,
       selectedStripId: undefined,
@@ -433,35 +649,57 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
       applyPresetWarning: undefined,
     });
   },
+
   saveCurrentProject: () => {
-    const config = get().config;
-    const saved = withUpdatedAt(config);
+    const saved = touchConfig(get().config);
     upsertProject(saved);
-    set((state) => ({ config: saved, projects: [saved, ...state.projects.filter((item) => item.id !== saved.id)] }));
+    set((state) => ({
+      config: saved,
+      projects: [saved, ...state.projects.filter((item) => item.id !== saved.id)],
+    }));
   },
+
   loadProject: (projectId) =>
     set((state) => {
       const project = state.projects.find((item) => item.id === projectId);
       if (!project) return state;
-      const normalized = normalizeConfig(project);
-      return { config: normalized, selectedStripId: normalized.strips[0]?.id };
+      const normalized = normalizeAny(project);
+      return {
+        config: normalized,
+        selectedStripId: isAluminumConfig(normalized) ? normalized.strips[0]?.id : undefined,
+        stripActionWarning: undefined,
+        applyPresetWarning: undefined,
+      };
     }),
+
   deleteProject: (projectId) =>
     set((state) => {
       deleteProjectById(projectId);
       const projects = state.projects.filter((project) => project.id !== projectId);
-      const config = state.config.id === projectId ? normalizeConfig(projects[0] ?? createNewProject()) : state.config;
-      return { projects, config, selectedStripId: config.strips[0]?.id };
+      const config =
+        state.config.id === projectId
+          ? normalizeAny(projects[0] ?? createAluminumProject())
+          : state.config;
+      return {
+        projects,
+        config,
+        selectedStripId: isAluminumConfig(config) ? config.strips[0]?.id : undefined,
+      };
     }),
+
   loadDemoProjects: () =>
     set((state) => {
-      const demos = createDemoProjects().map(normalizeConfig);
+      const demos = createDemoProjects().map(normalizeAluminumConfig);
       const demoNames = new Set(demos.map((demo) => demo.projectName));
       const otherProjects = state.projects.filter(
         (project) => !demoProjectIdSet.has(project.id) && !demoNames.has(project.projectName),
       );
-      const demosAlreadyPresent = demos.every((demo) => state.projects.some((project) => project.id === demo.id));
-      const noDuplicateNames = state.projects.filter((project) => demoNames.has(project.projectName)).length === demos.length;
+      const demosAlreadyPresent = demos.every((demo) =>
+        state.projects.some((project) => project.id === demo.id),
+      );
+      const noDuplicateNames =
+        state.projects.filter((project) => demoNames.has(project.projectName)).length ===
+        demos.length;
       if (demosAlreadyPresent && noDuplicateNames) return state;
       return { projects: [...demos, ...otherProjects] };
     }),

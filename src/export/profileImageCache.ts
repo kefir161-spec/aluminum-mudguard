@@ -1,4 +1,5 @@
 import { moduleTypeOrder } from '../domain/moduleDefinitions';
+import { OPTIMA_EXPORT_IMAGE_URLS } from '../domain/optima/assets';
 import { profileTextureConfig } from '../data/profileTextures';
 
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
@@ -26,6 +27,18 @@ const blobToDataURL = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
+const canvasHasTransparency = (ctx: CanvasRenderingContext2D, width: number, height: number): boolean => {
+  const { data } = ctx.getImageData(0, 0, width, height);
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] < 255) return true;
+  }
+  return false;
+};
+
+/**
+ * JPEG убивает альфу → чёрные «уши» у скруглённых углов Optima на PDF.
+ * Если есть прозрачность — PNG, иначе JPEG (алюминий без альфы).
+ */
 const compressImageForExport = async (blob: Blob): Promise<string> => {
   if (typeof createImageBitmap !== 'function') {
     return blobToDataURL(blob);
@@ -39,9 +52,14 @@ const compressImageForExport = async (blob: Blob): Promise<string> => {
     const canvas = document.createElement('canvas');
     canvas.width = width;
     canvas.height = height;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     if (!ctx) return blobToDataURL(blob);
+    ctx.clearRect(0, 0, width, height);
     ctx.drawImage(bitmap, 0, 0, width, height);
+
+    if (canvasHasTransparency(ctx, width, height)) {
+      return canvas.toDataURL('image/png');
+    }
     return canvas.toDataURL('image/jpeg', 0.82);
   } finally {
     bitmap.close();
@@ -64,9 +82,10 @@ const cacheImageDataUrl = async (url: string): Promise<string> => {
 };
 
 const prefetchExportImages = async (): Promise<void> => {
-  const urls = moduleTypeOrder
+  const aluminumUrls = moduleTypeOrder
     .map((type) => profileTextureConfig[type].moduleSrc)
     .filter((url): url is string => Boolean(url));
+  const urls = [...aluminumUrls, ...OPTIMA_EXPORT_IMAGE_URLS];
 
   await Promise.all(urls.map((url) => cacheImageDataUrl(url)));
 };

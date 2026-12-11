@@ -29,6 +29,7 @@ export const createDemoProjects = (): ProductConfig[] => {
   return [
     {
       id: DEMO_PROJECT_IDS.tcEntrance,
+      kind: 'aluminum',
       projectName: 'Входная группа ТЦ — Резина–Ворс',
       clientName: 'ТЦ Маяк',
       managerName: 'Менеджер А',
@@ -46,6 +47,7 @@ export const createDemoProjects = (): ProductConfig[] => {
     },
     {
       id: DEMO_PROJECT_IDS.office,
+      kind: 'aluminum',
       projectName: 'Офис — Ворс–Скребок–Резина',
       clientName: 'БЦ Horizon',
       managerName: 'Менеджер Б',
@@ -63,6 +65,7 @@ export const createDemoProjects = (): ProductConfig[] => {
     },
     {
       id: DEMO_PROJECT_IDS.intensive,
+      kind: 'aluminum',
       projectName: 'Интенсивный вход — Резина–Щетка–Скребок',
       clientName: 'Логистический центр',
       managerName: 'Менеджер В',
