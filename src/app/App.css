@@ -1492,8 +1492,8 @@ body {
 .optima-constructor__canvas--brush,
 .optima-constructor__canvas--brush .optima-top-view,
 .optima-constructor__canvas--brush .optima-top-view__cell {
-  /* hotspot у кончика кисти */
-  cursor: url('/assets/optima/brush-cursor.png') 5 26, url('/assets/optima/brush-cursor.svg') 4 28, crosshair;
+  /* путь через --optima-brush-cursor (BASE_URL), см. OptimaConstructorView */
+  cursor: var(--optima-brush-cursor, crosshair);
 }
 
 /* Рамка с inset задаёт бокс; SVG 100%×100% + meet вписывает любой габарит */
