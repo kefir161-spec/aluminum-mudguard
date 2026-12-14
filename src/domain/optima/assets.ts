@@ -5,13 +5,10 @@ const withBase = (path: string): string => {
   return `${prefix}${path.replace(/^\//, '')}`;
 };
 
-/** Углы взяты из своих позиций на эталонной сборке «Optima Brush 15 блоков». */
+/** Текстуры с эталонного фото: угол NW, кант и модуль. */
 export const OPTIMA_MODULE_SRC = withBase('assets/optima/module_tile_v2.webp?v=9');
 export const OPTIMA_KANT_SRC = withBase('assets/optima/kant_v2.webp?v=9');
-export const OPTIMA_CORNER_NW_SRC = withBase('assets/optima/corner_nw_v6.webp?v=16');
-export const OPTIMA_CORNER_NE_SRC = withBase('assets/optima/corner_ne_v6.webp?v=16');
-export const OPTIMA_CORNER_SE_SRC = withBase('assets/optima/corner_se_v6.webp?v=16');
-export const OPTIMA_CORNER_SW_SRC = withBase('assets/optima/corner_sw_v6.webp?v=16');
+export const OPTIMA_CORNER_SRC = withBase('assets/optima/corner_v3.webp?v=17');
 
 export const OPTIMA_BRUSH_CURSOR_PNG = withBase('assets/optima/brush-cursor.png');
 export const OPTIMA_BRUSH_CURSOR_SVG = withBase('assets/optima/brush-cursor.svg');
@@ -19,10 +16,7 @@ export const OPTIMA_BRUSH_CURSOR_SVG = withBase('assets/optima/brush-cursor.svg'
 export const OPTIMA_EXPORT_IMAGE_URLS = [
   OPTIMA_MODULE_SRC,
   OPTIMA_KANT_SRC,
-  OPTIMA_CORNER_NW_SRC,
-  OPTIMA_CORNER_NE_SRC,
-  OPTIMA_CORNER_SE_SRC,
-  OPTIMA_CORNER_SW_SRC,
+  OPTIMA_CORNER_SRC,
 ] as const;
 
 export const optimaBrushCursorCss = (): string =>
