@@ -1,5 +1,8 @@
 import {
-  OPTIMA_CORNER_SRC,
+  OPTIMA_CORNER_NE_SRC,
+  OPTIMA_CORNER_NW_SRC,
+  OPTIMA_CORNER_SE_SRC,
+  OPTIMA_CORNER_SW_SRC,
   OPTIMA_KANT_SRC,
   OPTIMA_MODULE_SRC,
 } from '../../domain/optima/assets';
@@ -21,7 +24,7 @@ type Props = {
 /**
  * Текстура заполняет прямоугольник (x,y,w,h) после поворота вокруг центра.
  * Кант: длинная сторона горизонтально, внешний скос снизу.
- * Угол: дуга в левом-верхнем углу кадра (ориентация NW).
+ * Углы уже подготовлены в своей итоговой ориентации.
  */
 const PlacedTexture = ({
   href,
@@ -183,41 +186,37 @@ export const OptimaTopView = ({
             />
           ))}
 
-          {/* Углы: текстура NW (дуга снаружи слева-сверху), дальше поворот по часовой */}
+          {/* Каждый угол взят из своей позиции эталонной сборки: направления швов не зеркалятся. */}
           <PlacedTexture
-            href={OPTIMA_CORNER_SRC}
+            href={OPTIMA_CORNER_NW_SRC}
             x={0}
             y={0}
             w={pad}
             h={pad}
-            rotate={0}
             filter={kantFilter}
           />
           <PlacedTexture
-            href={OPTIMA_CORNER_SRC}
+            href={OPTIMA_CORNER_NE_SRC}
             x={fieldX + fieldW}
             y={0}
             w={pad}
             h={pad}
-            rotate={90}
             filter={kantFilter}
           />
           <PlacedTexture
-            href={OPTIMA_CORNER_SRC}
+            href={OPTIMA_CORNER_SE_SRC}
             x={fieldX + fieldW}
             y={fieldY + fieldH}
             w={pad}
             h={pad}
-            rotate={180}
             filter={kantFilter}
           />
           <PlacedTexture
-            href={OPTIMA_CORNER_SRC}
+            href={OPTIMA_CORNER_SW_SRC}
             x={0}
             y={fieldY + fieldH}
             w={pad}
             h={pad}
-            rotate={270}
             filter={kantFilter}
           />
         </g>
