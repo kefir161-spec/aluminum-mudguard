@@ -145,15 +145,20 @@ body {
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
-  min-width: 120px;
-  flex: 1 1 180px;
-  max-width: 280px;
+  flex: 0 1 auto;
+  min-width: 12ch;
+  max-width: min(36ch, 42vw);
+  width: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .topbar__project-input:focus {
   outline: none;
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
+  text-overflow: clip;
 }
 
 .topbar__message {
@@ -1339,8 +1344,7 @@ body {
 
   .topbar__project-input {
     font-size: 13px;
-    max-width: 140px;
-    flex-basis: 100px;
+    max-width: min(22ch, 40vw);
     padding: 5px 8px;
   }
 
@@ -1445,6 +1449,93 @@ body {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
+}
+
+.optima-palette__layout {
+  display: flex;
+  width: 100%;
+  padding: 3px;
+  gap: 2px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+
+.optima-layout-btn {
+  flex: 1 1 0;
+  border: none;
+  background: transparent;
+  border-radius: calc(var(--radius-sm) - 1px);
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  text-align: center;
+  transition:
+    color var(--transition-fast),
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.optima-layout-btn:hover:not(.optima-layout-btn--active) {
+  color: var(--text-primary);
+}
+
+.optima-layout-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.optima-layout-btn--active {
+  background: var(--surface);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-xs);
+}
+
+.optima-discount {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
+}
+
+.optima-discount__row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.optima-discount__row strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.optima-discount__row--total {
+  margin-top: 2px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.optima-discount__row--total strong {
+  font-size: 16px;
+}
+
+.optima-discount__bonus {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--success);
+  line-height: 1.35;
 }
 
 .optima-palette__swatches {

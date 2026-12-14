@@ -28,7 +28,7 @@ import {
 import { clampOptimaModules, snapMmToModules } from '../domain/optima/geometry';
 import { OPTIMA_KIT_PRESETS } from '../domain/optima/presets';
 import { optimaCellKey, pruneModuleColors } from '../domain/optima/paint';
-import type { OptimaColorId } from '../domain/optima/types';
+import type { OptimaColorId, OptimaModuleLayout } from '../domain/optima/types';
 import type {
   AnyProjectConfig,
   DimensionSource,
@@ -97,6 +97,7 @@ type StoreState = {
   setOptimaBaseColor: (color: OptimaColorId) => void;
   setOptimaBrushColor: (color: OptimaColorId) => void;
   setOptimaKantColor: (color: OptimaColorId) => void;
+  setOptimaModuleLayout: (layout: OptimaModuleLayout) => void;
   paintOptimaModule: (col: number, row: number) => void;
   applyOptimaKitPreset: (presetId: 'mini' | 'standard' | 'max') => void;
   clearOptimaPaint: () => void;
@@ -578,6 +579,13 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
     set((state) => {
       if (!isOptimaProConfig(state.config)) return state;
       return { config: withOptimaUpdatedAt({ ...state.config, kantColor: color }) };
+    }),
+
+  setOptimaModuleLayout: (layout) =>
+    set((state) => {
+      if (!isOptimaProConfig(state.config)) return state;
+      if (state.config.moduleLayout === layout) return state;
+      return { config: withOptimaUpdatedAt({ ...state.config, moduleLayout: layout }) };
     }),
 
   paintOptimaModule: (col, row) =>

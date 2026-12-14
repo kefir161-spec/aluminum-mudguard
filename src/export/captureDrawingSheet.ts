@@ -112,11 +112,30 @@ const svgMarkupToImage = async (svgMarkup: string): Promise<LoadedSvgImage> => {
   }
 };
 
+const canvasToPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
+  new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) {
+        resolve(blob);
+      } else {
+        reject(new Error('Не удалось преобразовать чертёж в PNG.'));
+      }
+    }, 'image/png');
+  });
+
+const blobToDataUrl = (blob: Blob): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error('Не удалось подготовить изображение для PDF.'));
+    reader.readAsDataURL(blob);
+  });
+
 /** Захват SVG-чертежа без html-to-image — стабильнее с clip-path и url(#). */
-export const captureDrawingSheetPngDataUrl = async (
+export const captureDrawingSheetPngBlob = async (
   node: HTMLElement,
   options: ExportImageOptions,
-): Promise<string> => {
+): Promise<Blob> => {
   const svg = node.querySelector('svg');
   if (!(svg instanceof SVGSVGElement)) {
     throw new Error('Не найден SVG-элемент чертежа для экспорта.');
@@ -156,7 +175,7 @@ export const captureDrawingSheetPngDataUrl = async (
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    return canvas.toDataURL('image/png');
+    return await canvasToPngBlob(canvas);
   } catch (error) {
     throw new Error(`Не удалось сформировать изображение чертежа: ${describeUnknownError(error)}`, {
       cause: error,
@@ -165,3 +184,8 @@ export const captureDrawingSheetPngDataUrl = async (
     revokeObjectUrl?.();
   }
 };
+
+export const captureDrawingSheetPngDataUrl = async (
+  node: HTMLElement,
+  options: ExportImageOptions,
+): Promise<string> => blobToDataUrl(await captureDrawingSheetPngBlob(node, options));

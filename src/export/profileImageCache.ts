@@ -1,13 +1,8 @@
-import { moduleTypeOrder } from '../domain/moduleDefinitions';
-import { OPTIMA_EXPORT_IMAGE_URLS } from '../domain/optima/assets';
-import { profileTextureConfig } from '../data/profileTextures';
-
 const XLINK_NS = 'http://www.w3.org/1999/xlink';
 /** Достаточно для чертежа A3; исходные PNG до ~2 МБ иначе раздувают SVG. */
 const MAX_EXPORT_EDGE_PX = 512;
 
 const imageDataUrlCache = new Map<string, string>();
-let prefetchPromise: Promise<void> | null = null;
 
 const resolveAssetUrl = (url: string): string => new URL(url, window.location.href).href;
 
@@ -81,26 +76,6 @@ const cacheImageDataUrl = async (url: string): Promise<string> => {
   return dataUrl;
 };
 
-const prefetchExportImages = async (): Promise<void> => {
-  const aluminumUrls = moduleTypeOrder
-    .map((type) => profileTextureConfig[type].moduleSrc)
-    .filter((url): url is string => Boolean(url));
-  const urls = [...aluminumUrls, ...OPTIMA_EXPORT_IMAGE_URLS];
-
-  await Promise.all(urls.map((url) => cacheImageDataUrl(url)));
-};
-
-/** Предзагружает и сжимает текстуры профилей один раз перед экспортом. */
-export const ensureExportImagesReady = (): Promise<void> => {
-  if (!prefetchPromise) {
-    prefetchPromise = prefetchExportImages().catch((error) => {
-      prefetchPromise = null;
-      throw error;
-    });
-  }
-  return prefetchPromise;
-};
-
 const readImageHref = (image: SVGImageElement): string =>
   image.getAttribute('href') ||
   image.getAttributeNS(XLINK_NS, 'href') ||
@@ -114,7 +89,8 @@ const writeImageHref = (image: SVGImageElement, href: string): void => {
 
 /**
  * Подставляет сжатые data URL в <image> клона SVG.
- * Без сжатия сотни копий исходных PNG (до ~2 МБ) ломают загрузку blob SVG → Image.
+ * Обрабатывает только изображения текущего листа: иначе Optima-экспорт зря
+ * декодирует длинные алюминиевые текстуры 338×12000 px.
  */
 export const inlineSvgImagesForExport = async (svg: SVGSVGElement): Promise<void> => {
   const images = [...svg.querySelectorAll('image')] as SVGImageElement[];

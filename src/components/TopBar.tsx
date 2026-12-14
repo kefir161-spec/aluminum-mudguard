@@ -8,7 +8,6 @@ import {
   Save,
   ChevronDown,
 } from 'lucide-react';
-import { useRef } from 'react';
 import type { ProductKind } from '../domain/types';
 import { Button } from './ui/Button';
 import { DropdownMenu, DropdownMenuItem } from './ui/DropdownMenu';
@@ -45,7 +44,7 @@ export const TopBar = ({
   isExporting = false,
   statusMessage,
 }: Props) => {
-  const projectInputRef = useRef<HTMLInputElement>(null);
+  const projectTitle = projectName.trim() || 'Название проекта';
 
   return (
     <header className="topbar">
@@ -76,12 +75,13 @@ export const TopBar = ({
       </div>
 
       <input
-        ref={projectInputRef}
         className="topbar__project-input"
         value={projectName}
+        size={Math.min(36, Math.max(14, (projectName || 'Название проекта').length + 2))}
         onChange={(event) => onProjectName(event.target.value)}
         aria-label="Название проекта"
         placeholder="Название проекта"
+        title={projectTitle}
       />
 
       {statusMessage && (

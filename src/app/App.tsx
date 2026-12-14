@@ -65,6 +65,7 @@ function AppContent() {
     setOptimaBaseColor,
     setOptimaBrushColor,
     setOptimaKantColor,
+    setOptimaModuleLayout,
     paintOptimaModule,
     applyOptimaKitPreset,
     clearOptimaPaint,
@@ -106,7 +107,9 @@ function AppContent() {
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(false);
   const [mobileSheet, setMobileSheet] = useState<MobileSheet>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [isManagerBonusOpen, setIsManagerBonusOpen] = useState(false);
   const [lastSavedUpdatedAt, setLastSavedUpdatedAt] = useState(config.updatedAt);
+  const wasManagerBonusEligibleRef = useRef(false);
 
   const isDirty = config.updatedAt !== lastSavedUpdatedAt;
 
@@ -115,6 +118,14 @@ function AppContent() {
     const timer = window.setTimeout(() => setStatusMessage(undefined), 4000);
     return () => window.clearTimeout(timer);
   }, [statusMessage]);
+
+  useEffect(() => {
+    const eligible = Boolean(optimaCalculation?.managerBonusEligible);
+    if (eligible && !wasManagerBonusEligibleRef.current) {
+      setIsManagerBonusOpen(true);
+    }
+    wasManagerBonusEligibleRef.current = eligible;
+  }, [optimaCalculation?.managerBonusEligible]);
 
   const handleDimension = (
     key: 'orderWidthMm' | 'orderLengthMm' | 'defaultStripWidthMm' | 'cableEdgeOffsetMm' | 'dimensionSource',
@@ -230,6 +241,7 @@ function AppContent() {
       onBrushColor={setOptimaBrushColor}
       onBaseColor={setOptimaBaseColor}
       onKantColor={setOptimaKantColor}
+      onModuleLayout={setOptimaModuleLayout}
       onPreset={applyOptimaKitPreset}
       onClearPaint={() => setIsClearConfirmOpen(true)}
     />
@@ -281,6 +293,16 @@ function AppContent() {
         variant="danger"
         onConfirm={handleClearAll}
         onCancel={() => setIsClearConfirmOpen(false)}
+      />
+
+      <ConfirmDialog
+        open={isManagerBonusOpen}
+        title="Дополнительная скидка"
+        message="Поздравляем, у вас дополнительная скидка. Уточняйте у менеджера."
+        confirmLabel="Понятно"
+        cancelLabel="Закрыть"
+        onConfirm={() => setIsManagerBonusOpen(false)}
+        onCancel={() => setIsManagerBonusOpen(false)}
       />
 
       <TopBar

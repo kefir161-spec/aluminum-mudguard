@@ -35,14 +35,30 @@ export const OptimaCalculationPanel = ({ calculation }: Props) => (
       <MetricCard label="Итого" value={money(calculation.totalPrice)} />
     </div>
 
-    {calculation.hasKant && (
-      <p className="field-hint">
-        Кант 1: {calculation.kant1Count * calculation.carpetCount} · Кант 2:{' '}
-        {calculation.kant2Count * calculation.carpetCount} · Углы:{' '}
-        {calculation.cornerCount * calculation.carpetCount}
-        {calculation.carpetCount > 1 ? ` (${calculation.carpetCount} ковров)` : ''}
-      </p>
-    )}
+    <div className="optima-discount">
+      <div className="optima-discount__row">
+        <span>Розница</span>
+        <strong>{money(calculation.subtotalPrice)}</strong>
+      </div>
+      <div className="optima-discount__row">
+        <span>
+          Скидка
+          {calculation.discountPercent > 0 ? ` ${calculation.discountPercent}%` : ''}
+        </span>
+        <strong>
+          {calculation.discountPercent > 0 ? `−${money(calculation.discountAmount)}` : 'нет'}
+        </strong>
+      </div>
+      <div className="optima-discount__row optima-discount__row--total">
+        <span>К оплате</span>
+        <strong>{money(calculation.totalPrice)}</strong>
+      </div>
+      {calculation.managerBonusEligible && (
+        <p className="optima-discount__bonus">
+          Доступна дополнительная скидка — уточняйте у менеджера
+        </p>
+      )}
+    </div>
 
     {calculation.modulesByColor.length > 1 && (
       <div className="optima-color-breakdown">
@@ -72,6 +88,7 @@ export const OptimaCalculationSummary = ({
     <strong>{money(calculation.totalPrice)}</strong>
     <span className="field-hint">
       {calculation.overallWidthMm}×{calculation.overallLengthMm} · {calculation.moduleCount} мод.
+      {calculation.discountPercent > 0 ? ` · −${calculation.discountPercent}%` : ''}
     </span>
     {onExpandDetails && (
       <button type="button" className="ui-link-btn" onClick={onExpandDetails}>

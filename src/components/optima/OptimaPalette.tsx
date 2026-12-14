@@ -1,6 +1,7 @@
 import { OPTIMA_COLORS, OPTIMA_COLOR_ORDER } from '../../domain/optima/constants';
+import { OPTIMA_MODULE_LAYOUTS } from '../../domain/optima/moduleLayout';
 import { OPTIMA_KIT_PRESETS } from '../../domain/optima/presets';
-import type { OptimaColorId, OptimaProConfig } from '../../domain/optima/types';
+import type { OptimaColorId, OptimaModuleLayout, OptimaProConfig } from '../../domain/optima/types';
 import { Button } from '../ui/Button';
 import { Panel } from '../ui/Panel';
 import { SectionHeader } from '../ui/SectionHeader';
@@ -10,6 +11,7 @@ type Props = {
   onBrushColor: (color: OptimaColorId) => void;
   onBaseColor: (color: OptimaColorId) => void;
   onKantColor: (color: OptimaColorId) => void;
+  onModuleLayout: (layout: OptimaModuleLayout) => void;
   onPreset: (id: 'mini' | 'standard' | 'max') => void;
   onClearPaint: () => void;
 };
@@ -19,11 +21,12 @@ export const OptimaPalette = ({
   onBrushColor,
   onBaseColor,
   onKantColor,
+  onModuleLayout,
   onPreset,
   onClearPaint,
 }: Props) => (
   <Panel className="optima-palette">
-    <SectionHeader title="Optima Pro" subtitle="Модули 150×150, кисть по ячейкам" />
+    <SectionHeader title="Optima Pro" />
 
     <div className="optima-palette__block">
       <p className="ui-field-label">Пресеты</p>
@@ -41,6 +44,22 @@ export const OptimaPalette = ({
           >
             {preset.name}
           </Button>
+        ))}
+      </div>
+    </div>
+
+    <div className="optima-palette__block">
+      <p className="ui-field-label">Раскладка модулей</p>
+      <div className="optima-palette__layout" role="group" aria-label="Раскладка модулей">
+        {OPTIMA_MODULE_LAYOUTS.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`optima-layout-btn${config.moduleLayout === item.id ? ' optima-layout-btn--active' : ''}`}
+            onClick={() => onModuleLayout(item.id)}
+          >
+            {item.label}
+          </button>
         ))}
       </div>
     </div>
@@ -83,7 +102,7 @@ export const OptimaPalette = ({
     </div>
 
     <div className="optima-palette__block optima-palette__block--brush">
-      <p className="ui-field-label">Кисть (покраска ячеек)</p>
+      <p className="ui-field-label">Цвет кисти</p>
       <div className="optima-palette__swatches" role="listbox" aria-label="Цвет кисти">
         {OPTIMA_COLOR_ORDER.map((id) => (
           <button

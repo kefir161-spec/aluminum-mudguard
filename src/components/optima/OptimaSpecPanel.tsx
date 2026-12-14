@@ -65,6 +65,20 @@ export const OptimaSpecPanel = ({ config, calculation }: Props) => (
           ))}
         </tbody>
         <tfoot>
+          <tr>
+            <td colSpan={5} className="spec-summary-label">
+              Розница
+            </td>
+            <td>{money(calculation.subtotalPrice)}</td>
+          </tr>
+          <tr>
+            <td colSpan={5} className="spec-summary-label">
+              Скидка{calculation.discountPercent > 0 ? ` ${calculation.discountPercent}%` : ''}
+            </td>
+            <td>
+              {calculation.discountPercent > 0 ? `−${money(calculation.discountAmount)}` : '—'}
+            </td>
+          </tr>
           <tr className="spec-summary-row--total">
             <td colSpan={5} className="spec-summary-label">
               Итого

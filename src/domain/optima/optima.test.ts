@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { calculateOptima } from './calculate';
 import { createOptimaProConfig } from './createConfig';
+import { resolveOptimaDiscount } from './discount';
 import { overallSizeMm, snapMmToModules } from './geometry';
+import { moduleTextureRotationDeg } from './moduleLayout';
 import { optimaCellKey } from './paint';
 
 describe('optima geometry', () => {
@@ -50,5 +52,38 @@ describe('optima calculate', () => {
     expect(calc.cornerCount).toBe(0);
     expect(calc.overallWidthMm).toBe(750);
     expect(calc.overallLengthMm).toBe(450);
+  });
+
+  it('применяет объёмную скидку от розницы', () => {
+    const config = {
+      ...createOptimaProConfig(),
+      carpetCount: 28, // Mini 2215 × 28 ≈ 62 020
+    };
+    const calc = calculateOptima(config);
+    expect(calc.subtotalPrice).toBeGreaterThanOrEqual(60_000);
+    expect(calc.discountPercent).toBe(15);
+    expect(calc.totalPrice).toBeCloseTo(calc.subtotalPrice * 0.85);
+  });
+});
+
+describe('optima discount', () => {
+  it('пороги 30к / 60к / 100к', () => {
+    expect(resolveOptimaDiscount(29_999).discountPercent).toBe(0);
+    expect(resolveOptimaDiscount(30_000).discountPercent).toBe(5);
+    expect(resolveOptimaDiscount(59_999).discountPercent).toBe(5);
+    expect(resolveOptimaDiscount(60_000).discountPercent).toBe(15);
+    expect(resolveOptimaDiscount(100_000).managerBonusEligible).toBe(false);
+    expect(resolveOptimaDiscount(100_001).managerBonusEligible).toBe(true);
+  });
+});
+
+describe('optima module layout', () => {
+  it('ромбом чередует поворот 90°', () => {
+    expect(moduleTextureRotationDeg(0, 0, 'standard')).toBe(0);
+    expect(moduleTextureRotationDeg(1, 0, 'standard')).toBe(0);
+    expect(moduleTextureRotationDeg(0, 0, 'diamond')).toBe(0);
+    expect(moduleTextureRotationDeg(1, 0, 'diamond')).toBe(90);
+    expect(moduleTextureRotationDeg(0, 1, 'diamond')).toBe(90);
+    expect(moduleTextureRotationDeg(1, 1, 'diamond')).toBe(0);
   });
 });

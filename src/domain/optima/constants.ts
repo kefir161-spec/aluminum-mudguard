@@ -37,7 +37,8 @@ export const OPTIMA_COLORS: Record<OptimaColorId, OptimaColorDef> = {
     id: 'ral8025',
     name: 'Коричневый',
     ral: 'RAL 8025',
-    hex: '#755c49',
+    /** Эталон: SENSOR Avers, тёмный шоколад (не бежевый RAL 1019). */
+    hex: '#4a2c1a',
     pricePerM2: 4561,
     kantPrice: 39,
     cornerPrice: 14,

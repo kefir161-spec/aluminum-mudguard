@@ -1,7 +1,7 @@
 import { mm, TITLE_BLOCK_MM } from '../domain/eskd';
 import { APPROVAL_BLOCK_HEIGHT_MM } from './ApprovalBlock';
 import { COMMENT_GAP_MM } from './drawingCommentLayout';
-import { getFrameBounds } from './DrawingFrame';
+import { getFrameBounds } from './drawingFrameGeometry';
 import { SPEC_TABLE_WIDTH_MM } from './DrawingSpecTable';
 
 export type SheetLayout = {

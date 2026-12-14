@@ -1,4 +1,3 @@
-import { calculateOptima } from '../../domain/optima/calculate';
 import { overallSizeMm } from '../../domain/optima/geometry';
 import type { OptimaProConfig } from '../../domain/optima/types';
 import { NumericMmField } from '../NumericMmField';
@@ -25,13 +24,12 @@ export const OptimaPropertiesPanel = ({
   onManagerName,
   onDrawingComment,
 }: Props) => {
-  const calc = calculateOptima(config);
   const widthMm = overallSizeMm(config.cols, config.hasKant);
   const lengthMm = overallSizeMm(config.rows, config.hasKant);
 
   return (
     <Panel className="properties-panel">
-      <SectionHeader title="Параметры" subtitle="Размер со snap к сетке 150 мм" />
+      <SectionHeader title="Параметры" />
 
       <AccordionSection title="Размеры" defaultOpen>
         <div className="dimension-fields">
@@ -48,8 +46,8 @@ export const OptimaPropertiesPanel = ({
               onCommit={(value) => onSizeMm({ widthMm: value })}
             />
             <p className="field-hint">
-              {config.cols} модулей
-              {config.hasKant ? ' + кант' : ''} → {calc.overallWidthMm} мм
+              {config.cols} {config.cols === 1 ? 'модуль' : config.cols < 5 ? 'модуля' : 'модулей'}
+              {config.hasKant ? ' с кантом' : ''}
             </p>
           </div>
           <div className="dimension-field">
@@ -65,8 +63,8 @@ export const OptimaPropertiesPanel = ({
               onCommit={(value) => onSizeMm({ lengthMm: value })}
             />
             <p className="field-hint">
-              {config.rows} модулей
-              {config.hasKant ? ' + кант' : ''} → {calc.overallLengthMm} мм
+              {config.rows} {config.rows === 1 ? 'модуль' : config.rows < 5 ? 'модуля' : 'модулей'}
+              {config.hasKant ? ' с кантом' : ''}
             </p>
           </div>
         </div>

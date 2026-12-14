@@ -19,8 +19,6 @@ export const OptimaConstructorView = ({ config, onPaintCell }: Props) => (
         </div>
       </div>
     </div>
-    <p className="optima-constructor__hint">
-      Кисть слева — клик или протяжка по модулям
-    </p>
+    <p className="optima-constructor__hint">Выберите цвет кисти и закрасьте модули</p>
   </div>
 );

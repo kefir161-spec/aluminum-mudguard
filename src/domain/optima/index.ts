@@ -6,3 +6,6 @@ export * from './paint';
 export * from './calculate';
 export * from './createConfig';
 export * from './colorFilter';
+export * from './discount';
+export * from './moduleLayout';
+export * from './assets';

@@ -18,6 +18,9 @@ export type OptimaColorDef = {
 /** Ключ ячейки сетки: `col:row` (0-based). */
 export type OptimaCellKey = string;
 
+/** Раскладка внутренних модулей (кант не затрагивается). */
+export type OptimaModuleLayout = 'standard' | 'diamond';
+
 export type OptimaProConfig = {
   kind: 'optimaPro';
   id: string;
@@ -39,6 +42,8 @@ export type OptimaProConfig = {
   moduleColors: Record<OptimaCellKey, OptimaColorId>;
   /** Один цвет на весь периметр (кант + углы). */
   kantColor: OptimaColorId;
+  /** Стандартная или «ромбом» (соседние модули ±90°). */
+  moduleLayout: OptimaModuleLayout;
   carpetCount: number;
   createdAt: string;
   updatedAt: string;
@@ -79,10 +84,17 @@ export type OptimaCalculation = {
   kantPrice: number;
   cornerPrice: number;
   modulesPrice: number;
-  /** Цена одного комплекта. */
+  /** Цена одного комплекта (розница до скидки). */
   unitTotalPrice: number;
-  /** Цена заказа с учётом числа ковров. */
+  /** Розница заказа до скидки. */
+  subtotalPrice: number;
+  /** Процент объёмной скидки. */
+  discountPercent: 0 | 5 | 15;
+  discountAmount: number;
+  /** Итог заказа после скидки. */
   totalPrice: number;
+  /** Сумма > 100 000 ₽ — доп. скидка у менеджера. */
+  managerBonusEligible: boolean;
   matchedPreset: OptimaPresetId;
   /** Если совпал готовый SKU — цена комплекта из прайса (за 1 ковёр). */
   kitUnitPrice?: number;

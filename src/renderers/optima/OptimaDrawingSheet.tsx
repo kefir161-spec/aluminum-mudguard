@@ -17,6 +17,7 @@ import { DrawingFrame } from '../DrawingFrame';
 import { computeSheetLayout } from '../drawingLayout';
 import { HorizontalDimension, VerticalDimension } from '../DimensionLines';
 import { TitleBlock } from '../TitleBlock';
+import { buildOptimaDrawingSpecLines } from './optimaDrawingSpec';
 import { OptimaTopView } from './OptimaTopView';
 
 type Props = {
@@ -26,6 +27,35 @@ type Props = {
 };
 
 const OPTIMA_ORG = 'ПластФактор';
+
+const estimateTextWidth = (text: string, fontSize: number): number => text.length * fontSize * 0.55;
+
+const OptimaSpecText = ({
+  text,
+  y,
+  maxWidth,
+  strong = false,
+}: {
+  text: string;
+  y: number;
+  maxWidth: number;
+  strong?: boolean;
+}) => {
+  const fontSize = 10;
+  const needsFit = estimateTextWidth(text, fontSize) > maxWidth;
+  return (
+    <text
+      y={y}
+      className="eskd-text"
+      fontSize={fontSize}
+      fontWeight={strong ? 600 : 400}
+      fill="#111"
+      {...(needsFit ? { textLength: maxWidth, lengthAdjust: 'spacingAndGlyphs' as const } : {})}
+    >
+      {text}
+    </text>
+  );
+};
 
 export const OptimaDrawingSheet = ({ config, calculation, forExport = false }: Props) => {
   const layout = computeSheetLayout({ hasCableAnnotation: false, hasKantSizeLine: calculation.hasKant });
@@ -41,8 +71,10 @@ export const OptimaDrawingSheet = ({ config, calculation, forExport = false }: P
   const naturalRatio = scale / SHEET_PX_PER_MM;
   const scaleLabel = formatScaleLabel(snapStandardScale(naturalRatio));
   const designation = `ОП-${calculation.overallWidthMm}x${calculation.overallLengthMm}`;
-  const productName = `Optima Pro ${calculation.cols}×${calculation.rows}${calculation.hasKant ? ' с кантом' : ''}`;
+  // В шрифте ГОСТ нет знака умножения ×, поэтому в основной надписи используем кириллическую «х».
+  const productName = `Optima Pro ${calculation.cols}х${calculation.rows}${calculation.hasKant ? ' с кантом' : ''}`;
   const developer = config.managerName?.trim() || '—';
+  const drawingSpecLines = buildOptimaDrawingSpecLines(config, calculation);
 
   return (
     <div
@@ -128,23 +160,19 @@ export const OptimaDrawingSheet = ({ config, calculation, forExport = false }: P
           {calculation.carpetCount > 1 ? `, ${calculation.carpetCount} шт` : ''}
         </text>
 
-        {/* Упрощённая комплектация */}
+        {/* Комплектация без неподдерживаемого знаком × и без потери RAL при обрезке. */}
         <g transform={`translate(${layout.specX}, ${layout.specY})`}>
-          <text fontSize={12} fontWeight={600} fill="#000" style={{ fontFamily: 'GOST Type A, serif' }}>
+          <text className="eskd-text" fontSize={12} fontWeight={600} fill="#000">
             Комплектация
           </text>
-          {calculation.lines.slice(0, 8).map((line, index) => (
-            <text
-              key={line.id}
+          {drawingSpecLines.slice(0, 10).map((line, index) => (
+            <OptimaSpecText
+              key={`${index}-${line.text}`}
               y={mm(5) + index * mm(4.2)}
-              fontSize={10}
-              fill="#111"
-              style={{ fontFamily: 'GOST Type A, serif' }}
-            >
-              {line.name.length > 42 ? `${line.name.slice(0, 40)}…` : line.name}
-              {' — '}
-              {line.unit === 'м2' ? line.qty.toFixed(2) : Math.round(line.qty)} {line.unit}
-            </text>
+              text={line.text}
+              maxWidth={layout.rightColW}
+              strong={line.strong}
+            />
           ))}
         </g>
 

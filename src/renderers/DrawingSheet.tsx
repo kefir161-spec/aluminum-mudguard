@@ -28,7 +28,8 @@ import { DrawingSpecTable } from './DrawingSpecTable';
 import { ApprovalBlock } from './ApprovalBlock';
 import { DrawingSizeInfo } from './DrawingSizeInfo';
 import { DrawingComment } from './DrawingComment';
-import { buildLegendAnchors, LegendLeaderLines } from './LegendLeaderLines';
+import { LegendLeaderLines } from './LegendLeaderLines';
+import { buildLegendAnchors } from './legendAnchors';
 
 type Props = {
   config: ProductConfig;

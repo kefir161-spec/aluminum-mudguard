@@ -1,9 +1,8 @@
 import { syncFitLineBadges } from '../renderers/fitLineBadge';
 import { SHEET_HEIGHT_PX, SHEET_WIDTH_PX } from '../domain/eskd';
-import { captureDrawingSheetPngDataUrl } from './captureDrawingSheet';
-import { ensureExportImagesReady } from './profileImageCache';
+import { captureDrawingSheetPngBlob, captureDrawingSheetPngDataUrl } from './captureDrawingSheet';
 import { savePdfFromPngDataUrl } from './exportPdf';
-import { savePngFromDataUrl } from './exportPng';
+import { savePngFromBlob } from './exportPng';
 
 export const DRAWING_EXPORT_WIDTH = SHEET_WIDTH_PX;
 export const DRAWING_EXPORT_HEIGHT = SHEET_HEIGHT_PX;
@@ -30,19 +29,19 @@ const exportFromNode = async (
   fileName: string,
   format: 'pdf' | 'png',
 ): Promise<void> => {
-  await ensureExportImagesReady();
   await document.fonts.ready;
   await waitForPaint();
   syncFitLineBadges(node);
   await waitForPaint();
 
   const options = { width: DRAWING_EXPORT_WIDTH, height: DRAWING_EXPORT_HEIGHT, pixelRatio: 2 };
-  const dataUrl = await captureDrawingSheetPngDataUrl(node, options);
 
   if (format === 'pdf') {
+    const dataUrl = await captureDrawingSheetPngDataUrl(node, options);
     savePdfFromPngDataUrl(dataUrl, fileName);
   } else {
-    savePngFromDataUrl(dataUrl, fileName);
+    const blob = await captureDrawingSheetPngBlob(node, options);
+    savePngFromBlob(blob, fileName);
   }
 };
 

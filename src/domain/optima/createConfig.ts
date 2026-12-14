@@ -2,6 +2,7 @@ import { clampCarpetCount } from '../carpetCount';
 import { clampDrawingComment } from '../drawingComment';
 import { OPTIMA_DEFAULT_COLOR } from './constants';
 import { clampOptimaModules } from './geometry';
+import { isOptimaModuleLayout } from './moduleLayout';
 import { pruneModuleColors } from './paint';
 import type { OptimaColorId, OptimaProConfig } from './types';
 
@@ -21,6 +22,7 @@ export const createOptimaProConfig = (projectName = 'Новый проект Opt
     brushColor: OPTIMA_DEFAULT_COLOR,
     moduleColors: {},
     kantColor: OPTIMA_DEFAULT_COLOR,
+    moduleLayout: 'standard',
     carpetCount: 1,
     createdAt: now,
     updatedAt: now,
@@ -45,6 +47,7 @@ export const normalizeOptimaConfig = (config: OptimaProConfig): OptimaProConfig 
     brushColor: config.brushColor ?? baseColor,
     moduleColors: pruneModuleColors(config.moduleColors ?? {}, cols, rows, baseColor),
     kantColor: config.kantColor ?? baseColor,
+    moduleLayout: isOptimaModuleLayout(config.moduleLayout) ? config.moduleLayout : 'standard',
     carpetCount: clampCarpetCount(config.carpetCount ?? 1),
   };
 };

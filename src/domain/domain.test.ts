@@ -367,7 +367,7 @@ describe('calculations report both profile grades', () => {
 describe('drawingLayout', () => {
   it('insets the right column so its blocks do not touch the frame line', async () => {
     const { computeSheetLayout } = await import('../renderers/drawingLayout');
-    const { getFrameBounds } = await import('../renderers/DrawingFrame');
+    const { getFrameBounds } = await import('../renderers/drawingFrameGeometry');
 
     const layout = computeSheetLayout({ hasCableAnnotation: false });
     const frame = getFrameBounds();

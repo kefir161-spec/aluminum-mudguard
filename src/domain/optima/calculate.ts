@@ -9,6 +9,7 @@ import {
 } from './constants';
 import { kantCounts, modulesToOverallMm } from './geometry';
 import { countModulesByColor } from './paint';
+import { resolveOptimaDiscount } from './discount';
 import { findKitPreset, isUniformKitConfig, matchOptimaPreset } from './presets';
 import type { OptimaBomLine, OptimaCalculation, OptimaProConfig } from './types';
 
@@ -47,7 +48,8 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
 
   const assembledUnit = modulesPrice + kantPrice + cornerPrice;
   const unitTotalPrice = kitUnitPrice ?? assembledUnit;
-  const totalPrice = unitTotalPrice * carpetCount;
+  const subtotalPrice = unitTotalPrice * carpetCount;
+  const discount = resolveOptimaDiscount(subtotalPrice);
 
   const lines: OptimaBomLine[] = [];
 
@@ -126,7 +128,11 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
     cornerPrice: cornerPrice * carpetCount,
     modulesPrice: modulesPrice * carpetCount,
     unitTotalPrice,
-    totalPrice,
+    subtotalPrice: discount.subtotalPrice,
+    discountPercent: discount.discountPercent,
+    discountAmount: discount.discountAmount,
+    totalPrice: discount.totalPrice,
+    managerBonusEligible: discount.managerBonusEligible,
     matchedPreset,
     kitUnitPrice,
     usingKitPrice,

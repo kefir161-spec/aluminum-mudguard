@@ -5,6 +5,7 @@ import {
 } from '../../domain/optima/assets';
 import { OPTIMA_COLORS, OPTIMA_KANT_WIDTH_MM, OPTIMA_MODULE_MM } from '../../domain/optima/constants';
 import { optimaColorFilter } from '../../domain/optima/colorFilter';
+import { moduleTextureRotationDeg } from '../../domain/optima/moduleLayout';
 import { resolveModuleColor } from '../../domain/optima/paint';
 import type { OptimaProConfig } from '../../domain/optima/types';
 import { calculateOptima } from '../../domain/optima/calculate';
@@ -90,16 +91,17 @@ export const OptimaTopView = ({
           const colorId = resolveModuleColor(config, col, row);
           const x = fieldX + col * OPTIMA_MODULE_MM;
           const y = fieldY + row * OPTIMA_MODULE_MM;
+          const rotate = moduleTextureRotationDeg(col, row, config.moduleLayout);
           return (
             <g key={`${col}:${row}`}>
-              <image
+              <PlacedTexture
                 href={OPTIMA_MODULE_SRC}
                 x={x - seam / 2}
                 y={y - seam / 2}
-                width={OPTIMA_MODULE_MM + seam}
-                height={OPTIMA_MODULE_MM + seam}
-                preserveAspectRatio="none"
-                style={{ filter: optimaColorFilter(colorId) }}
+                w={OPTIMA_MODULE_MM + seam}
+                h={OPTIMA_MODULE_MM + seam}
+                rotate={rotate}
+                filter={optimaColorFilter(colorId)}
               />
               <rect
                 x={x}
