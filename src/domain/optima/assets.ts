@@ -5,13 +5,13 @@ const withBase = (path: string): string => {
   return `${prefix}${path.replace(/^\//, '')}`;
 };
 
-/** Текстуры с эталонных фото: четыре собранных угла, кант и модуль. */
+/** Углы взяты из своих позиций на эталонной сборке «Optima Brush 15 блоков». */
 export const OPTIMA_MODULE_SRC = withBase('assets/optima/module_tile_v2.webp?v=9');
 export const OPTIMA_KANT_SRC = withBase('assets/optima/kant_v2.webp?v=9');
-export const OPTIMA_CORNER_NW_SRC = withBase('assets/optima/corner_nw_v5.webp?v=15');
-export const OPTIMA_CORNER_NE_SRC = withBase('assets/optima/corner_ne_v5.webp?v=15');
-export const OPTIMA_CORNER_SE_SRC = withBase('assets/optima/corner_se_v5.webp?v=15');
-export const OPTIMA_CORNER_SW_SRC = withBase('assets/optima/corner_sw_v5.webp?v=15');
+export const OPTIMA_CORNER_NW_SRC = withBase('assets/optima/corner_nw_v6.webp?v=16');
+export const OPTIMA_CORNER_NE_SRC = withBase('assets/optima/corner_ne_v6.webp?v=16');
+export const OPTIMA_CORNER_SE_SRC = withBase('assets/optima/corner_se_v6.webp?v=16');
+export const OPTIMA_CORNER_SW_SRC = withBase('assets/optima/corner_sw_v6.webp?v=16');
 
 export const OPTIMA_BRUSH_CURSOR_PNG = withBase('assets/optima/brush-cursor.png');
 export const OPTIMA_BRUSH_CURSOR_SVG = withBase('assets/optima/brush-cursor.svg');
