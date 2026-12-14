@@ -76,7 +76,7 @@ export const OptimaTopView = ({
   const fieldW = config.cols * OPTIMA_MODULE_MM;
   const fieldH = config.rows * OPTIMA_MODULE_MM;
   const kantFilter = optimaColorFilter(config.kantColor);
-  /** Перекрытие стыков, мм — убирает белые щели на антиалиасинге. */
+  /** Перекрытие деталей канта, мм — убирает белые щели на антиалиасинге. */
   const seam = 1;
 
   const paint = (col: number, row: number) => {
@@ -96,10 +96,10 @@ export const OptimaTopView = ({
             <g key={`${col}:${row}`}>
               <PlacedTexture
                 href={OPTIMA_MODULE_SRC}
-                x={x - seam / 2}
-                y={y - seam / 2}
-                w={OPTIMA_MODULE_MM + seam}
-                h={OPTIMA_MODULE_MM + seam}
+                x={x}
+                y={y}
+                w={OPTIMA_MODULE_MM}
+                h={OPTIMA_MODULE_MM}
                 rotate={rotate}
                 filter={optimaColorFilter(colorId)}
               />
@@ -109,6 +109,9 @@ export const OptimaTopView = ({
                 width={OPTIMA_MODULE_MM}
                 height={OPTIMA_MODULE_MM}
                 fill="transparent"
+                stroke="#101820"
+                strokeOpacity={0.34}
+                strokeWidth={0.8}
                 className={interactive ? 'optima-top-view__cell' : undefined}
                 onClick={() => paint(col, row)}
                 onPointerDown={(event) => {

@@ -6,7 +6,7 @@ const withBase = (path: string): string => {
 };
 
 /** Текстуры с эталонного фото: угол NW (дуга наружу), кант (скос снизу), модуль. */
-export const OPTIMA_MODULE_SRC = withBase('assets/optima/module_tile.webp?v=8');
+export const OPTIMA_MODULE_SRC = withBase('assets/optima/module_tile_v2.webp?v=9');
 export const OPTIMA_KANT_SRC = withBase('assets/optima/kant.webp?v=8');
 export const OPTIMA_CORNER_SRC = withBase('assets/optima/corner.webp?v=8');
 
