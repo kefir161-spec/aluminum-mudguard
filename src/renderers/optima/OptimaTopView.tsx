@@ -76,8 +76,6 @@ export const OptimaTopView = ({
   const fieldW = config.cols * OPTIMA_MODULE_MM;
   const fieldH = config.rows * OPTIMA_MODULE_MM;
   const kantFilter = optimaColorFilter(config.kantColor);
-  /** Перекрытие деталей канта, мм — убирает белые щели на антиалиасинге. */
-  const seam = 1;
 
   const paint = (col: number, row: number) => {
     if (!interactive || !onPaintCell) return;
@@ -140,7 +138,7 @@ export const OptimaTopView = ({
               x={fieldX + col * OPTIMA_MODULE_MM}
               y={0}
               w={OPTIMA_MODULE_MM}
-              h={pad + seam}
+              h={pad}
               rotate={180}
               filter={kantFilter}
             />
@@ -151,9 +149,9 @@ export const OptimaTopView = ({
               key={`kb-${col}`}
               href={OPTIMA_KANT_SRC}
               x={fieldX + col * OPTIMA_MODULE_MM}
-              y={fieldY + fieldH - seam}
+              y={fieldY + fieldH}
               w={OPTIMA_MODULE_MM}
-              h={pad + seam}
+              h={pad}
               rotate={0}
               filter={kantFilter}
             />
@@ -165,7 +163,7 @@ export const OptimaTopView = ({
               href={OPTIMA_KANT_SRC}
               x={0}
               y={fieldY + row * OPTIMA_MODULE_MM}
-              w={pad + seam}
+              w={pad}
               h={OPTIMA_MODULE_MM}
               rotate={90}
               filter={kantFilter}
@@ -176,9 +174,9 @@ export const OptimaTopView = ({
             <PlacedTexture
               key={`kr-${row}`}
               href={OPTIMA_KANT_SRC}
-              x={fieldX + fieldW - seam}
+              x={fieldX + fieldW}
               y={fieldY + row * OPTIMA_MODULE_MM}
-              w={pad + seam}
+              w={pad}
               h={OPTIMA_MODULE_MM}
               rotate={270}
               filter={kantFilter}
@@ -190,35 +188,35 @@ export const OptimaTopView = ({
             href={OPTIMA_CORNER_SRC}
             x={0}
             y={0}
-            w={pad + seam}
-            h={pad + seam}
+            w={pad}
+            h={pad}
             rotate={0}
             filter={kantFilter}
           />
           <PlacedTexture
             href={OPTIMA_CORNER_SRC}
-            x={fieldX + fieldW - seam}
+            x={fieldX + fieldW}
             y={0}
-            w={pad + seam}
-            h={pad + seam}
+            w={pad}
+            h={pad}
             rotate={90}
             filter={kantFilter}
           />
           <PlacedTexture
             href={OPTIMA_CORNER_SRC}
-            x={fieldX + fieldW - seam}
-            y={fieldY + fieldH - seam}
-            w={pad + seam}
-            h={pad + seam}
+            x={fieldX + fieldW}
+            y={fieldY + fieldH}
+            w={pad}
+            h={pad}
             rotate={180}
             filter={kantFilter}
           />
           <PlacedTexture
             href={OPTIMA_CORNER_SRC}
             x={0}
-            y={fieldY + fieldH - seam}
-            w={pad + seam}
-            h={pad + seam}
+            y={fieldY + fieldH}
+            w={pad}
+            h={pad}
             rotate={270}
             filter={kantFilter}
           />
