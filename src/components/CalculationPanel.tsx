@@ -42,7 +42,7 @@ const CalcFooterNote = ({ text, onOpenHelp }: { text: string; onOpenHelp?: () =>
       <strong>{text}</strong>
       {onOpenHelp && (
         <button type="button" className="calc-panel__help-link" onClick={onOpenHelp}>
-          Как исправить
+          Открыть инструкцию
         </button>
       )}
     </div>

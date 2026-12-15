@@ -144,14 +144,14 @@ describe('gapFit', () => {
 });
 
 describe('layout gap guidance', () => {
-  it('explains that an incompatible combination should be changed', () => {
+  it('reports the remainder without suggesting a profile change', () => {
     expect(
       formatWidthGapWarning(500, 481.8, 481.8, {
         fitToOrder: true,
         fitApplied: true,
         remainderMm: 18.2,
       }),
-    ).toBe('Не хватает 18,2 мм: выбранная комбинация не подходит к этому размеру.');
+    ).toBe('Остаток после подгонки: 18,2 мм.');
   });
 
   it('shows the starting action instead of a dimension warning on an empty carpet', () => {
