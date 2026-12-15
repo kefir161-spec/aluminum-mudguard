@@ -113,9 +113,6 @@ const AluminumGuide = () => (
       </p>
     </section>
 
-    <p className="help-guide__mobile-note">
-      На телефоне разделы «Профили», «Параметры» и «Итог» открываются кнопками внизу экрана.
-    </p>
   </div>
 );
 
@@ -179,9 +176,6 @@ const OptimaGuide = () => (
       </li>
     </ol>
 
-    <p className="help-guide__mobile-note">
-      На телефоне разделы «Optima», «Параметры» и «Итог» открываются кнопками внизу экрана.
-    </p>
   </div>
 );
 
