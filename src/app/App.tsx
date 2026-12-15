@@ -5,6 +5,7 @@ import { Calculator, Layers3, Settings2 } from 'lucide-react';
 import { AppModal } from '../components/AppModal';
 import { CalculationPanel, CalculationSummary } from '../components/CalculationPanel';
 import { ConstructorView } from '../components/ConstructorView';
+import { HelpGuide } from '../components/HelpGuide';
 import { LayoutActionsPanel } from '../components/LayoutActionsPanel';
 import { ModulePalette } from '../components/ModulePalette';
 import { OptimaCalculationPanel, OptimaCalculationSummary } from '../components/optima/OptimaCalculationPanel';
@@ -104,6 +105,7 @@ function AppContent() {
   const [isNewProjectModalOpen, setIsNewProjectModalOpen] = useState(false);
   const [newProjectName, setNewProjectName] = useState('Новый проект');
   const [isProjectsDrawerOpen, setIsProjectsDrawerOpen] = useState(false);
+  const [isHelpDrawerOpen, setIsHelpDrawerOpen] = useState(false);
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(false);
   const [mobileSheet, setMobileSheet] = useState<MobileSheet>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
@@ -311,6 +313,7 @@ function AppContent() {
         onProductKind={handleSwitchKind}
         onProjectName={(value) => setProjectMeta('projectName', value)}
         onOpenProjects={() => setIsProjectsDrawerOpen(true)}
+        onOpenHelp={() => setIsHelpDrawerOpen(true)}
         onNewProject={handleNewProject}
         onSave={handleSave}
         onExportPdf={() => runExport('pdf')}
@@ -354,6 +357,7 @@ function AppContent() {
                     selectedStripId={selectedStripId}
                     onStripClick={selectStrip}
                     onStripRemove={removeStrip}
+                    onOpenHelp={() => setIsHelpDrawerOpen(true)}
                   />
                 )
               ))}
@@ -388,7 +392,11 @@ function AppContent() {
               <OptimaCalculationPanel calculation={optimaCalculation} />
             ) : (
               aluminumCalculation && (
-                <CalculationPanel calculation={aluminumCalculation} warnings={warnings} />
+                <CalculationPanel
+                  calculation={aluminumCalculation}
+                  warnings={warnings}
+                  onOpenHelp={() => setIsHelpDrawerOpen(true)}
+                />
               )
             )}
           </div>
@@ -409,6 +417,7 @@ function AppContent() {
               compact
               showStatusBadge={!warnings[0]}
               footerNote={warnings[0]}
+              onOpenHelp={() => setIsHelpDrawerOpen(true)}
               onExpandDetails={() => setMobileSheet('calc')}
             />
           )
@@ -453,6 +462,15 @@ function AppContent() {
       </Drawer>
 
       <Drawer
+        open={isHelpDrawerOpen}
+        onClose={() => setIsHelpDrawerOpen(false)}
+        title={productKind === 'optimaPro' ? 'Как работать · Optima Pro' : 'Как работать · Алюминий'}
+        side="right"
+      >
+        <HelpGuide productKind={productKind} />
+      </Drawer>
+
+      <Drawer
         open={isLeftDrawerOpen}
         onClose={() => setIsLeftDrawerOpen(false)}
         title={isOptima ? 'Optima Pro' : 'Профили'}
@@ -478,7 +496,11 @@ function AppContent() {
           <OptimaCalculationPanel calculation={optimaCalculation} />
         ) : (
           aluminumCalculation && (
-            <CalculationPanel calculation={aluminumCalculation} warnings={warnings} />
+            <CalculationPanel
+              calculation={aluminumCalculation}
+              warnings={warnings}
+              onOpenHelp={() => setIsHelpDrawerOpen(true)}
+            />
           )
         )}
       </BottomSheet>

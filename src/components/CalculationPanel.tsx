@@ -17,6 +17,7 @@ type Props = {
   onExpandDetails?: () => void;
   showStatusBadge?: boolean;
   footerNote?: string;
+  onOpenHelp?: () => void;
 };
 
 const getFillStatus = (calculation: CalculationResult): { tone: 'success' | 'warning' | 'error'; label: string } => {
@@ -34,11 +35,18 @@ const getFillStatus = (calculation: CalculationResult): { tone: 'success' | 'war
 
 const primaryWarning = (warnings: string[]): string | undefined => warnings[0];
 
-const CalcFooterNote = ({ text }: { text: string }) => (
-  <p className="calc-panel__footer-note" role="status">
+const CalcFooterNote = ({ text, onOpenHelp }: { text: string; onOpenHelp?: () => void }) => (
+  <div className="calc-panel__footer-note" role="status">
     <AlertTriangle size={16} aria-hidden />
-    <strong>{text}</strong>
-  </p>
+    <div className="calc-panel__footer-copy">
+      <strong>{text}</strong>
+      {onOpenHelp && (
+        <button type="button" className="calc-panel__help-link" onClick={onOpenHelp}>
+          Как исправить
+        </button>
+      )}
+    </div>
+  </div>
 );
 
 export const CalculationSummary = ({
@@ -47,6 +55,7 @@ export const CalculationSummary = ({
   onExpandDetails,
   showStatusBadge = true,
   footerNote,
+  onOpenHelp,
 }: Omit<Props, 'warnings'>) => {
   const status = getFillStatus(calculation);
   const stripCount = calculation.byType.reduce((sum, item) => sum + item.count, 0);
@@ -87,12 +96,12 @@ export const CalculationSummary = ({
           <ChevronUp size={14} aria-hidden />
         </Button>
       )}
-      {footerNote && <CalcFooterNote text={footerNote} />}
+      {footerNote && <CalcFooterNote text={footerNote} onOpenHelp={onOpenHelp} />}
     </div>
   );
 };
 
-export const CalculationPanel = ({ calculation, warnings }: Props) => {
+export const CalculationPanel = ({ calculation, warnings, onOpenHelp }: Props) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const rows = calculation.byType.filter((row) => row.count > 0);
   const footerWarning = useMemo(() => primaryWarning(warnings), [warnings]);
@@ -192,7 +201,7 @@ export const CalculationPanel = ({ calculation, warnings }: Props) => {
           )}
         </div>
       )}
-      {footerWarning && <CalcFooterNote text={footerWarning} />}
+      {footerWarning && <CalcFooterNote text={footerWarning} onOpenHelp={onOpenHelp} />}
     </Panel>
   );
 };

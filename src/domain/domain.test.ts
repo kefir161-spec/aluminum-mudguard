@@ -12,10 +12,12 @@ import {
   rebuildLayoutToTargetWidth,
 } from './layoutRules';
 import { resolveLayoutDimensions } from './gapFit';
+import { formatWidthGapWarning } from './layoutGap';
 import { calculateConfig } from './calculations';
 import { formatCarpetCountNoun, formatCarpetCountSuffix } from './carpetCount';
 import { getModuleUnitPrice, pricingConfig } from './pricing';
 import type { ModuleType, ProductConfig, ProfileGrade, Strip } from './types';
+import { validateConfigWithCalculation } from './validation';
 
 const makeConfig = (partial: Partial<ProductConfig> = {}): ProductConfig => ({
   id: 'test',
@@ -138,6 +140,24 @@ describe('gapFit', () => {
     const resolved = resolveLayoutDimensions(strips, 1000, 1000, true);
     expect(resolved.gapSizesMm.every((gap) => gap <= 5.5 + 0.001)).toBe(true);
     expect(resolved.isFullyFitted).toBe(false);
+  });
+});
+
+describe('layout gap guidance', () => {
+  it('explains that an incompatible combination should be changed', () => {
+    expect(
+      formatWidthGapWarning(500, 481.8, 481.8, {
+        fitToOrder: true,
+        fitApplied: true,
+        remainderMm: 18.2,
+      }),
+    ).toBe('Не хватает 18,2 мм: выбранная комбинация не подходит к этому размеру.');
+  });
+
+  it('shows the starting action instead of a dimension warning on an empty carpet', () => {
+    const config = makeConfig();
+    const calculation = calculateConfig(config);
+    expect(validateConfigWithCalculation(config, calculation)[0]).toBe('Добавьте хотя бы один профиль.');
   });
 });
 

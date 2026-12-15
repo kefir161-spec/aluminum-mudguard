@@ -1,4 +1,4 @@
-import { Maximize2, Minimize2 } from 'lucide-react';
+import { BookOpen, Maximize2, Minimize2 } from 'lucide-react';
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { ProductConfig } from '../domain/types';
 import { useConstructorFullscreen } from '../hooks/useConstructorFullscreen';
@@ -6,6 +6,7 @@ import { useElementSize } from '../hooks/useElementSize';
 import { useStripKeyboardNavigation } from '../hooks/useStripKeyboardNavigation';
 import { TopViewRenderer } from '../renderers/TopViewRenderer';
 import { IconButton } from './ui/IconButton';
+import { Button } from './ui/Button';
 
 type Viewport = { width: number; height: number };
 
@@ -14,9 +15,10 @@ type Props = {
   selectedStripId?: string;
   onStripClick: (stripId: string) => void;
   onStripRemove: (stripId: string) => void;
+  onOpenHelp: () => void;
 };
 
-export const ConstructorView = ({ config, selectedStripId, onStripClick, onStripRemove }: Props) => {
+export const ConstructorView = ({ config, selectedStripId, onStripClick, onStripRemove, onOpenHelp }: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
@@ -114,6 +116,19 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
             isFullscreen={renderProfile.isFullscreen}
             viewport={renderProfile.viewport}
           />
+          {config.strips.length === 0 && (
+            <div className="constructor-empty-guide">
+              <h2>Соберите первый ковёр</h2>
+              <p>
+                Проверьте размеры справа. Затем слева откройте «Готовые комбинации» и нажмите
+                «Применить».
+              </p>
+              <Button variant="primary" size="sm" onClick={onOpenHelp}>
+                <BookOpen size={15} aria-hidden />
+                Показать инструкцию
+              </Button>
+            </div>
+          )}
         </div>
 
         <div className={`constructor-toolbar${isOverlayActive ? ' constructor-toolbar--floating' : ''}`}>

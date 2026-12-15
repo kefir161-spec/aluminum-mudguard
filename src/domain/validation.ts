@@ -78,20 +78,22 @@ export const validateConfigWithCalculation = (
   const layoutComplete = !calculation.isUnderfilled;
   warnings.unshift(...getScraperEdgeWarnings(config.strips, layoutComplete));
 
-  const widthGapWarning = formatWidthGapWarning(
-    calculation.orderTargetWidthMm,
-    calculation.nominalLayoutWidthMm,
-    calculation.effectiveLayoutWidthMm,
-    {
-      fitToOrder: calculation.fitToOrderSize,
-      fitApplied: calculation.fitApplied,
-      isFullyFitted: calculation.isFullyFitted,
-      remainderMm: calculation.remainderMm,
-      spacerFitLimitMm: spacerFitLimitMm(Math.max(0, config.strips.length - 1)),
-    },
-  );
-  if (widthGapWarning) {
-    warnings.unshift(widthGapWarning);
+  if (config.strips.length > 0) {
+    const widthGapWarning = formatWidthGapWarning(
+      calculation.orderTargetWidthMm,
+      calculation.nominalLayoutWidthMm,
+      calculation.effectiveLayoutWidthMm,
+      {
+        fitToOrder: calculation.fitToOrderSize,
+        fitApplied: calculation.fitApplied,
+        isFullyFitted: calculation.isFullyFitted,
+        remainderMm: calculation.remainderMm,
+        spacerFitLimitMm: spacerFitLimitMm(Math.max(0, config.strips.length - 1)),
+      },
+    );
+    if (widthGapWarning) {
+      warnings.unshift(widthGapWarning);
+    }
   }
 
   return warnings;

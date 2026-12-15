@@ -7,6 +7,9 @@ type GapWarningContext = {
   spacerFitLimitMm?: number;
 };
 
+const formatGapMm = (value: number): string =>
+  new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 }).format(Math.abs(value));
+
 /**
  * Краткое сообщение о незаполнении / переполнении для UI.
  * «Ширина по планкам» = сумма ширин профилей + зазоры (без растяжения под заказ).
@@ -28,10 +31,10 @@ export const formatWidthGapWarning = (
   }
 
   if (context.fitApplied && context.remainderMm !== undefined && context.remainderMm !== 0) {
-    const amount = Math.abs(context.remainderMm);
+    const amount = formatGapMm(context.remainderMm);
     return context.remainderMm > 0
-      ? `Остаток ${amount} мм — добавьте или смените планки.`
-      : `Переполнение ${amount} мм — уберите планки.`;
+      ? `Не хватает ${amount} мм: выбранная комбинация не подходит к этому размеру.`
+      : `Полотно больше заказа на ${amount} мм: уберите одну планку или выберите другую комбинацию.`;
   }
 
   if (gapMm === 0) return null;
@@ -40,20 +43,20 @@ export const formatWidthGapWarning = (
 
   if (gapMm > 0) {
     if (context.fitToOrder) {
-      return `Остаток ${gapMm} мм — подгонка не закрыла заказ.`;
+      return `Не хватает ${formatGapMm(gapMm)} мм: выбранная комбинация не подходит к этому размеру.`;
     }
     if (gapMm <= limitMm + 0.05) {
-      return `Остаток ${gapMm} мм — включите подгонку под заказ.`;
+      return `Не хватает ${formatGapMm(gapMm)} мм — включите «Подогнать под размер заказчика» справа.`;
     }
-    return `Остаток ${gapMm} мм — добавьте планки.`;
+    return `Не хватает ${formatGapMm(gapMm)} мм: выбранная комбинация не подходит к этому размеру.`;
   }
 
-  const excess = Math.abs(gapMm);
+  const excess = formatGapMm(gapMm);
   if (context.fitToOrder) {
-    return `Лишние ${excess} мм — подгонка не закрыла заказ.`;
+    return `Полотно больше заказа на ${excess} мм: уберите одну планку или выберите другую комбинацию.`;
   }
-  if (excess <= limitMm + 0.05) {
-    return `Лишние ${excess} мм — включите подгонку под заказ.`;
+  if (Math.abs(gapMm) <= limitMm + 0.05) {
+    return `Полотно больше заказа на ${excess} мм — включите «Подогнать под размер заказчика» справа.`;
   }
-  return `Лишние ${excess} мм — уберите планки.`;
+  return `Полотно больше заказа на ${excess} мм: уберите одну планку или выберите другую комбинацию.`;
 };

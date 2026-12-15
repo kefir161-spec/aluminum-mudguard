@@ -3,6 +3,7 @@ import {
   FilePlus,
   FileText,
   FolderOpen,
+  CircleHelp,
   Image,
   Layers3,
   Save,
@@ -23,6 +24,7 @@ type Props = {
   onProductKind: (kind: ProductKind) => void;
   onProjectName: (value: string) => void;
   onOpenProjects: () => void;
+  onOpenHelp: () => void;
   onNewProject: () => void;
   onSave: () => void;
   onExportPdf: () => void;
@@ -37,6 +39,7 @@ export const TopBar = ({
   onProductKind,
   onProjectName,
   onOpenProjects,
+  onOpenHelp,
   onNewProject,
   onSave,
   onExportPdf,
@@ -91,6 +94,16 @@ export const TopBar = ({
       )}
 
       <div className="topbar__actions">
+        <Button
+          variant="secondary"
+          onClick={onOpenHelp}
+          disabled={isExporting}
+          className="topbar__btn-help"
+          aria-label="Как работать с программой"
+        >
+          <CircleHelp size={16} aria-hidden />
+          <span>Как работать</span>
+        </Button>
         <Button variant="secondary" onClick={onOpenProjects} disabled={isExporting} className="topbar__btn-projects">
           <FolderOpen size={16} aria-hidden />
           <span>Проекты</span>
@@ -143,6 +156,10 @@ export const TopBar = ({
             </Button>
           }
         >
+          <DropdownMenuItem onClick={onOpenHelp}>
+            <CircleHelp size={16} aria-hidden />
+            Как работать
+          </DropdownMenuItem>
           <DropdownMenuItem onClick={onOpenProjects}>
             <FolderOpen size={16} aria-hidden />
             Проекты
