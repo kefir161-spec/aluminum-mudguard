@@ -120,8 +120,8 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
             <div className="constructor-empty-guide">
               <h2>Соберите первый ковёр</h2>
               <p>
-                Проверьте размеры справа. Затем слева откройте «Готовые комбинации» и нажмите
-                «Применить».
+                Укажите размеры в меню «Параметры» справа. Слева добавьте профили и нажмите
+                «Автозаполнить остаток» — или выберите готовую комбинацию.
               </p>
               <Button variant="primary" size="sm" onClick={onOpenHelp}>
                 <BookOpen size={15} aria-hidden />
