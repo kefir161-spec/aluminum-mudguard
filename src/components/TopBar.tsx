@@ -64,14 +64,16 @@ export const TopBar = ({
           className={`topbar__mode-btn${productKind === 'aluminum' ? ' topbar__mode-btn--active' : ''}`}
           onClick={() => onProductKind('aluminum')}
           disabled={isExporting}
+          aria-pressed={productKind === 'aluminum'}
         >
-          Алюминий
+          Алюминиевая
         </button>
         <button
           type="button"
           className={`topbar__mode-btn${productKind === 'optimaPro' ? ' topbar__mode-btn--active' : ''}`}
           onClick={() => onProductKind('optimaPro')}
           disabled={isExporting}
+          aria-pressed={productKind === 'optimaPro'}
         >
           Optima Pro
         </button>
