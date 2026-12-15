@@ -1,4 +1,4 @@
-import { CheckCircle2, ClipboardList, FileDown, Layers3, Ruler } from 'lucide-react';
+import { CheckCircle2, ClipboardList, FileDown, Layers3, LayoutGrid, Ruler } from 'lucide-react';
 import type { ProductKind } from '../domain/types';
 
 type Props = {
@@ -95,7 +95,8 @@ const AluminumGuide = () => (
 const OptimaGuide = () => (
   <div className="help-guide">
     <p className="help-guide__lead">
-      В режиме Optima Pro сначала задайте размер ковра, затем выберите цвета модулей и канта.
+      В режиме Optima Pro сначала задайте размер ковра, затем выберите раскладку и цвета модулей и
+      канта.
     </p>
 
     <ol className="help-guide__steps">
@@ -106,6 +107,16 @@ const OptimaGuide = () => (
           <p>
             Справа укажите ширину и длину или слева выберите готовый пресет Mini, Standard или Max.
             Размер автоматически округляется по целым модулям.
+          </p>
+        </div>
+      </li>
+      <li>
+        <LayoutGrid size={18} aria-hidden />
+        <div>
+          <strong>Выберите раскладку</strong>
+          <p>
+            Слева в блоке «Раскладка модулей» выберите «Стандартная» или «Ромбом». В раскладке
+            «Ромбом» соседние модули поворачиваются на 90° и формируют общий ромбовый рисунок.
           </p>
         </div>
       </li>
