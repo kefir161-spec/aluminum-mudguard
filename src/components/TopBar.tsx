@@ -66,7 +66,7 @@ export const TopBar = ({
           disabled={isExporting}
           aria-pressed={productKind === 'aluminum'}
         >
-          Алюминиевая
+          Алюминиевый ковёр
         </button>
         <button
           type="button"
@@ -75,7 +75,7 @@ export const TopBar = ({
           disabled={isExporting}
           aria-pressed={productKind === 'optimaPro'}
         >
-          Optima Pro
+          Модульный ковёр Optima Pro
         </button>
       </div>
 

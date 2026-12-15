@@ -1027,6 +1027,45 @@ body {
   margin: 0;
 }
 
+.help-guide__issues {
+  margin: 10px 0 0;
+}
+
+.help-guide__issues > div {
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+}
+
+.help-guide__issues > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.help-guide__issues dt {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: var(--warning);
+}
+
+.help-guide__issues dd {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.help-guide__mobile-note {
+  margin: 0;
+  padding: 10px 12px;
+  color: var(--text-secondary);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .constructor-toolbar {
   position: absolute;
   top: 8px;

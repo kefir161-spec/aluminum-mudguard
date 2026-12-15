@@ -109,7 +109,9 @@ const buildFitNote = (
       `Разница ${formatMm(Math.abs(rawDiff))} мм больше хода проставок ±${formatMm(limitMm)} мм.`,
     );
     if (remainderMm !== 0) {
-      parts.push(`После подгонки остаток ${formatMm(Math.abs(remainderMm))} мм — скорректируйте число профилей.`);
+      parts.push(
+        `После подгонки остаток ${formatMm(Math.abs(remainderMm))} мм — согласуйте итоговый размер с заказчиком.`,
+      );
     }
   } else if (remainderMm === 0 && fitApplied) {
     parts.push('Монтажный габарит совпадает с заказом.');

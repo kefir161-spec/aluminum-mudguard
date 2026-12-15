@@ -288,7 +288,8 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
       const preferredInsertAt = afterSelected && selectedIndex >= 0 ? selectedIndex + 1 : strips.length;
       if (type === 'scraper' && !canInsertScraperAt(preferredInsertAt)) {
         return {
-          stripActionWarning: `${SCRAPER_AT_START_WARNING} Добавьте сначала широкую планку.`,
+          stripActionWarning:
+            'Скребок нельзя поставить первым. Сначала добавьте Резину, Ворс или Щётку.',
         };
       }
       strips.splice(preferredInsertAt, 0, strip);
@@ -301,7 +302,12 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
       }
       return {
         config: withAluminumUpdatedAt(
-          syncOrderDimensions({ ...state.config, strips: normalized, autoFillEnabled: false }),
+          syncOrderDimensions({
+            ...state.config,
+            strips: normalized,
+            layoutPattern: undefined,
+            autoFillEnabled: false,
+          }),
         ),
         selectedStripId: strip.id,
         stripActionWarning: undefined,
@@ -317,7 +323,8 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
       for (let index = 0; index < addCount; index += 1) {
         if (type === 'scraper' && strips.length === 0) {
           return {
-            stripActionWarning: `${SCRAPER_AT_START_WARNING} Добавьте сначала широкую планку.`,
+            stripActionWarning:
+              'Скребок нельзя поставить первым. Сначала добавьте Резину, Ворс или Щётку.',
           };
         }
         strips.push(createStrip(type));
@@ -332,6 +339,7 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           syncOrderDimensions({
             ...state.config,
             strips: normalizeStrips(strips),
+            layoutPattern: undefined,
             autoFillEnabled: false,
           }),
         ),
@@ -348,6 +356,7 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           syncOrderDimensions({
             ...state.config,
             strips: normalizeStrips(strips),
+            layoutPattern: undefined,
             autoFillEnabled: false,
           }),
         ),
@@ -374,6 +383,7 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
           syncOrderDimensions({
             ...state.config,
             strips: normalizeStrips(strips),
+            layoutPattern: undefined,
             autoFillEnabled: false,
           }),
         ),
@@ -434,7 +444,12 @@ export const useConfiguratorStore = create<StoreState>((set, get) => ({
     set((state) => {
       if (!isAluminumConfig(state.config)) return state;
       return {
-        config: withAluminumUpdatedAt({ ...state.config, strips: [], autoFillEnabled: false }),
+        config: withAluminumUpdatedAt({
+          ...state.config,
+          strips: [],
+          layoutPattern: undefined,
+          autoFillEnabled: false,
+        }),
         selectedStripId: undefined,
         stripActionWarning: undefined,
       };

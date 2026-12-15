@@ -52,11 +52,14 @@ export const hasScraperAtStart = (strips: Strip[]): boolean =>
 export const hasScraperAtEnd = (strips: Strip[]): boolean =>
   strips.length > 0 && strips[strips.length - 1].type === 'scraper';
 
+const SCRAPER_EDGE_RECOVERY =
+  'Выберите крайнюю планку на полотне и в «Параметры» → «Выбранный профиль» смените её на Резину, Ворс или Щётку.';
+
 export const SCRAPER_AT_START_WARNING =
-  'Ковёр не может начинаться алюминиевым скребком — по краям только широкие планки.';
+  `Скребок стоит первым. ${SCRAPER_EDGE_RECOVERY}`;
 
 export const SCRAPER_AT_END_WARNING =
-  'Ковёр не может заканчиваться алюминиевым скребком — по краям только широкие планки.';
+  `Скребок стоит последним. ${SCRAPER_EDGE_RECOVERY}`;
 
 /** Предупреждения о скребке на краю: конец проверяется только на завершённой раскладке. */
 export const getScraperEdgeWarnings = (
@@ -216,7 +219,7 @@ export const sanitizePatternForAutofill = (pattern: ModuleType[]): ModuleType[] 
   while (result.length > 0 && result[0] === 'scraper') {
     result.shift();
   }
-  return result.length > 0 ? result : ['rubber'];
+  return result;
 };
 
 /** Заполняет ширину полотна повторением комбинации; края без скребков. */
@@ -247,7 +250,10 @@ export const buildStripsFromPattern = (
     return { strips: [], warning: 'Шаблон не содержит профилей.' };
   }
   if (patternHasScraperAtEdge(pattern)) {
-    return { strips: [], warning: 'Рисунок не может начинаться или заканчиваться алюминиевым скребком.' };
+    return {
+      strips: [],
+      warning: 'Комбинация начинается или заканчивается скребком. Переставьте скребок внутрь цикла.',
+    };
   }
 
   const strips: Strip[] = [];
@@ -271,7 +277,10 @@ export const buildStripsFromPattern = (
   fixed = normalizeStripWidths(fixed);
 
   if (hasScraperAtEdge(fixed)) {
-    return { strips: [], warning: 'Итоговая раскладка не может начинаться или заканчиваться скребком.' };
+    return {
+      strips: [],
+      warning: 'Раскладка заканчивается скребком. Переставьте скребок внутрь цикла.',
+    };
   }
 
   const filledWidth = computeLayoutWidth(fixed);

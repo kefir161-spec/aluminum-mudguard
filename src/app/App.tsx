@@ -181,7 +181,10 @@ function AppContent() {
     switchProductKind(kind);
     const next = useConfiguratorStore.getState().config;
     setLastSavedUpdatedAt(next.updatedAt);
-    showToast(kind === 'optimaPro' ? 'Режим Optima Pro' : 'Режим алюминиевых профилей', 'neutral');
+    showToast(
+      kind === 'optimaPro' ? 'Режим «Модульный ковёр Optima Pro»' : 'Режим «Алюминиевый ковёр»',
+      'neutral',
+    );
   };
 
   const runExport = async (format: 'pdf' | 'png') => {
@@ -464,7 +467,11 @@ function AppContent() {
       <Drawer
         open={isHelpDrawerOpen}
         onClose={() => setIsHelpDrawerOpen(false)}
-        title={productKind === 'optimaPro' ? 'Как работать · Optima Pro' : 'Как работать · Алюминий'}
+        title={
+          productKind === 'optimaPro'
+            ? 'Как работать · Модульный ковёр Optima Pro'
+            : 'Как работать · Алюминиевый ковёр'
+        }
         side="right"
       >
         <HelpGuide productKind={productKind} />

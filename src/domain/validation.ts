@@ -28,7 +28,7 @@ export const validateConfig = (config: ProductConfig): string[] => {
   const warnings: string[] = [];
 
   if (config.strips.length === 0) {
-    warnings.push('Добавьте хотя бы один профиль.');
+    warnings.push('Добавьте профиль в разделе «Профили» или выберите «Готовую комбинацию».');
   }
 
   const hasWrongNominalWidth = config.strips.some(
@@ -38,11 +38,11 @@ export const validateConfig = (config: ProductConfig): string[] => {
     warnings.push(`Ширина профиля должна быть фиксированной: планка ${PLANK_WIDTH_MM} мм, скребок ${SCRAPER_WIDTH_MM} мм.`);
   }
 
-  if (config.layoutPattern && config.layoutPattern.length > 0) {
+  if (config.autoFillEnabled && config.layoutPattern && config.layoutPattern.length > 0) {
     if (patternHasScraperAtEdge(config.layoutPattern)) {
-      warnings.push('Выбранный рисунок содержит скребок на краю — такая раскладка недопустима.');
+      warnings.push('Комбинация содержит скребок на краю. Переставьте скребок внутрь цикла.');
     } else if (!isValidPatternSequence(config.strips, config.layoutPattern)) {
-      warnings.push('Расположение профилей не соответствует фиксированному рисунку (без дублирования внутри цикла).');
+      warnings.push('Раскладка не соответствует выбранной комбинации. Повторно нажмите «Автозаполнить остаток».');
     }
   }
 
@@ -75,26 +75,33 @@ export const validateConfigWithCalculation = (
     warnings.push('Расстояния между тросами должны быть целочисленными (мм).');
   }
 
-  const layoutComplete = !calculation.isUnderfilled;
-  warnings.unshift(...getScraperEdgeWarnings(config.strips, layoutComplete));
-
   if (config.strips.length > 0) {
-    const widthGapWarning = formatWidthGapWarning(
-      calculation.orderTargetWidthMm,
-      calculation.nominalLayoutWidthMm,
-      calculation.effectiveLayoutWidthMm,
-      {
-        fitToOrder: calculation.fitToOrderSize,
-        fitApplied: calculation.fitApplied,
-        isFullyFitted: calculation.isFullyFitted,
-        remainderMm: calculation.remainderMm,
-        spacerFitLimitMm: spacerFitLimitMm(Math.max(0, config.strips.length - 1)),
-      },
-    );
-    if (widthGapWarning) {
-      warnings.unshift(widthGapWarning);
+    const needsAutoFill = !config.autoFillEnabled && calculation.isUnderfilled;
+    if (needsAutoFill) {
+      warnings.unshift(
+        'Комбинация ещё не заполнена. В разделе «Профили» нажмите «Автозаполнить остаток».',
+      );
+    } else {
+      const widthGapWarning = formatWidthGapWarning(
+        calculation.orderTargetWidthMm,
+        calculation.nominalLayoutWidthMm,
+        calculation.effectiveLayoutWidthMm,
+        {
+          fitToOrder: calculation.fitToOrderSize,
+          fitApplied: calculation.fitApplied,
+          isFullyFitted: calculation.isFullyFitted,
+          remainderMm: calculation.remainderMm,
+          spacerFitLimitMm: spacerFitLimitMm(Math.max(0, config.strips.length - 1)),
+        },
+      );
+      if (widthGapWarning) {
+        warnings.unshift(widthGapWarning);
+      }
     }
   }
+
+  const layoutComplete = !calculation.isUnderfilled;
+  warnings.unshift(...getScraperEdgeWarnings(config.strips, layoutComplete));
 
   return warnings;
 };

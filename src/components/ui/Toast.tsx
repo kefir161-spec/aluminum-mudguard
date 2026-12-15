@@ -1,5 +1,5 @@
 import { Check, AlertTriangle, Info } from 'lucide-react';
-import { useCallback, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ToastContext, type ToastContextValue } from './useToast';
 
 type ToastTone = 'success' | 'warning' | 'error' | 'neutral';
@@ -19,12 +19,23 @@ const icons: Record<ToastTone, ReactNode> = {
 
 export const ToastProvider = ({ children }: { children: ReactNode }) => {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
+  const nextIdRef = useRef(0);
+  const hideTimerRef = useRef<number | undefined>(undefined);
+
+  useEffect(
+    () => () => {
+      if (hideTimerRef.current !== undefined) window.clearTimeout(hideTimerRef.current);
+    },
+    [],
+  );
 
   const showToast = useCallback<ToastContextValue['showToast']>((message, tone = 'neutral') => {
-    const id = Date.now();
-    setToasts((prev) => [...prev, { id, message, tone }]);
-    window.setTimeout(() => {
+    const id = ++nextIdRef.current;
+    if (hideTimerRef.current !== undefined) window.clearTimeout(hideTimerRef.current);
+    setToasts([{ id, message, tone }]);
+    hideTimerRef.current = window.setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
+      hideTimerRef.current = undefined;
     }, 3200);
   }, []);
 

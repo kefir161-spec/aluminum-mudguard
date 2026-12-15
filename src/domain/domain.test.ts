@@ -10,6 +10,7 @@ import {
   hasScraperAtEdge,
   patternHasScraperAtEdge,
   rebuildLayoutToTargetWidth,
+  sanitizePatternForAutofill,
 } from './layoutRules';
 import { resolveLayoutDimensions } from './gapFit';
 import { formatWidthGapWarning } from './layoutGap';
@@ -70,6 +71,11 @@ describe('layoutRules', () => {
   it('keeps interior scrapers when autofill pattern ends with scraper', () => {
     const strips = rebuildLayoutToTargetWidth(['rubber', 'scraper'], 1000);
     expect(strips.some((strip) => strip.type === 'scraper')).toBe(true);
+  });
+
+  it('does not silently replace a scraper-only cycle with another profile', () => {
+    expect(sanitizePatternForAutofill(['scraper'])).toEqual([]);
+    expect(rebuildLayoutToTargetWidth(['scraper'], 1000)).toEqual([]);
   });
 
   it('counts plugs for non-scraper strips only', () => {
@@ -151,13 +157,39 @@ describe('layout gap guidance', () => {
         fitApplied: true,
         remainderMm: 18.2,
       }),
-    ).toBe('Остаток после подгонки: 18,2 мм.');
+    ).toBe(
+      'Остаток после подгонки: 18,2 мм — хода проставок недостаточно. Согласуйте итоговый размер с заказчиком.',
+    );
+  });
+
+  it('points to the named settings section when spacer fitting can close the gap', () => {
+    expect(
+      formatWidthGapWarning(500, 498, 498, {
+        spacerFitLimitMm: 3,
+      }),
+    ).toContain('«Параметры» → «Размеры изделия»');
   });
 
   it('shows the starting action instead of a dimension warning on an empty carpet', () => {
     const config = makeConfig();
     const calculation = calculateConfig(config);
-    expect(validateConfigWithCalculation(config, calculation)[0]).toBe('Добавьте хотя бы один профиль.');
+    expect(validateConfigWithCalculation(config, calculation)[0]).toBe(
+      'Добавьте профиль в разделе «Профили» или выберите «Готовую комбинацию».',
+    );
+  });
+
+  it('asks to autofill a manually entered cycle before reporting its large remainder', () => {
+    const config = makeConfig({ strips: [strip('rubber'), strip('pile')], autoFillEnabled: false });
+    const calculation = calculateConfig(config);
+    expect(validateConfigWithCalculation(config, calculation)[0]).toBe(
+      'Комбинация ещё не заполнена. В разделе «Профили» нажмите «Автозаполнить остаток».',
+    );
+  });
+
+  it('keeps an invalid edge scraper above the autofill suggestion', () => {
+    const config = makeConfig({ strips: [strip('scraper'), strip('rubber')], autoFillEnabled: false });
+    const calculation = calculateConfig(config);
+    expect(validateConfigWithCalculation(config, calculation)[0]).toContain('Скребок стоит первым');
   });
 });
 

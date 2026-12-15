@@ -134,6 +134,12 @@ export const PropertiesPanel = ({
           />
           <span>Подогнать под размер заказчика</span>
         </label>
+        {config.orderWidthMm > EXACT_SPACER_FIT_MIN_LENGTH_MM && (
+          <p className="field-hint">
+            Для длины свыше {EXACT_SPACER_FIT_MIN_LENGTH_MM} мм подгонка проставками включается
+            автоматически.
+          </p>
+        )}
       </AccordionSection>
 
       <AccordionSection title="Тросы" defaultOpen={false}>

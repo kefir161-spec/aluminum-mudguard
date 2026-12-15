@@ -33,8 +33,8 @@ export const formatWidthGapWarning = (
   if (context.fitApplied && context.remainderMm !== undefined && context.remainderMm !== 0) {
     const amount = formatGapMm(context.remainderMm);
     return context.remainderMm > 0
-      ? `Остаток после подгонки: ${amount} мм.`
-      : `Переполнение после подгонки: ${amount} мм.`;
+      ? `Остаток после подгонки: ${amount} мм — хода проставок недостаточно. Согласуйте итоговый размер с заказчиком.`
+      : `Переполнение после подгонки: ${amount} мм — хода проставок недостаточно. Согласуйте итоговый размер с заказчиком.`;
   }
 
   if (gapMm === 0) return null;
@@ -43,20 +43,20 @@ export const formatWidthGapWarning = (
 
   if (gapMm > 0) {
     if (context.fitToOrder) {
-      return `Остаток после подгонки: ${formatGapMm(gapMm)} мм.`;
+      return `Остаток после подгонки: ${formatGapMm(gapMm)} мм — хода проставок недостаточно. Согласуйте итоговый размер с заказчиком.`;
     }
     if (gapMm <= limitMm + 0.05) {
-      return `Не хватает ${formatGapMm(gapMm)} мм — включите «Подогнать под размер заказчика» справа.`;
+      return `Не хватает ${formatGapMm(gapMm)} мм — в «Параметры» → «Размеры изделия» включите «Подогнать под размер заказчика».`;
     }
-    return `Остаток ${formatGapMm(gapMm)} мм.`;
+    return `Остаток ${formatGapMm(gapMm)} мм — подгонка проставками не перекроет разницу. Согласуйте итоговый размер с заказчиком.`;
   }
 
   const excess = formatGapMm(gapMm);
   if (context.fitToOrder) {
-    return `Переполнение после подгонки: ${excess} мм.`;
+    return `Переполнение после подгонки: ${excess} мм — хода проставок недостаточно. Согласуйте итоговый размер с заказчиком.`;
   }
   if (Math.abs(gapMm) <= limitMm + 0.05) {
-    return `Полотно больше заказа на ${excess} мм — включите «Подогнать под размер заказчика» справа.`;
+    return `Полотно больше заказа на ${excess} мм — в «Параметры» → «Размеры изделия» включите «Подогнать под размер заказчика».`;
   }
-  return `Переполнение ${excess} мм.`;
+  return `Переполнение ${excess} мм — подгонка проставками не перекроет разницу. Согласуйте итоговый размер с заказчиком.`;
 };

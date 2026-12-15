@@ -23,7 +23,8 @@ export const LayoutActionsPanel = ({ config, onAutoFill, onRequestClearAll }: Pr
     displayPattern.length > 0
       ? displayPattern.map((type) => moduleDefinitions[type].shortName).join(' → ')
       : undefined;
-  const canAutoFill = seedPattern.length > 0;
+  const startsWithScraper = seedPattern[0] === 'scraper';
+  const canAutoFill = seedPattern.length > 0 && !startsWithScraper;
 
   return (
     <Panel className="layout-actions-panel">
@@ -41,7 +42,9 @@ export const LayoutActionsPanel = ({ config, onAutoFill, onRequestClearAll }: Pr
         </Button>
         {!canAutoFill && (
           <p className="field-hint field-hint--warning">
-            Добавьте хотя бы одну планку, чтобы использовать автозаполнение.
+            {startsWithScraper
+              ? 'Скребок не может быть первым. Добавьте перед ним Резину, Ворс или Щётку.'
+              : 'Добавьте профиль или выберите готовую комбинацию.'}
           </p>
         )}
         <Button
