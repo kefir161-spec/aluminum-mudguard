@@ -74,6 +74,8 @@ export type ProductConfig = {
   /** Наружное алюминиевое обрамление (кант) 50 мм по периметру. */
   hasOuterKant?: boolean;
   strips: Strip[];
+  /** Слот сравнения A/B в списке проектов (локально). */
+  compareVariant?: 'A' | 'B';
   createdAt: string;
   updatedAt: string;
 };

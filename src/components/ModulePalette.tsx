@@ -9,7 +9,7 @@ import { SectionHeader } from './ui/SectionHeader';
 import { useToast } from './ui/useToast';
 
 type Props = {
-  onAdd: (type: ModuleType) => void;
+  onAdd: (type: ModuleType) => boolean | void;
   warning?: string;
   presets?: ReactNode;
 };
@@ -19,7 +19,16 @@ export const ModulePalette = ({ onAdd, warning, presets }: Props) => {
   const [addedType, setAddedType] = useState<ModuleType | null>(null);
 
   const handleAdd = (type: ModuleType) => {
-    onAdd(type);
+    const added = onAdd(type);
+    if (added === false) {
+      showToast(
+        type === 'scraper'
+          ? 'Сначала добавьте резину, ворс или щётку'
+          : 'Не удалось добавить профиль',
+        'error',
+      );
+      return;
+    }
     setAddedType(type);
     showToast(`${moduleDefinitions[type].shortName} добавлена`, 'success');
     window.setTimeout(() => setAddedType(null), 600);

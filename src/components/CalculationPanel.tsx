@@ -1,10 +1,15 @@
-import { AlertTriangle, ChevronDown, ChevronUp } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { moduleDefinitions } from '../domain/moduleDefinitions';
-import type { CalculationResult } from '../domain/types';
+import { AlertTriangle, ChevronUp } from 'lucide-react';
+import { useMemo } from 'react';
+import type { CalculationResult, ProfileGrade } from '../domain/types';
 import { formatMoney, formatNumber } from '../domain/calculations';
 import { formatCarpetCountSuffix } from '../domain/carpetCount';
-import { formatMatSizePair } from '../domain/dimensionLabels';
+import {
+  getGradePrice,
+  getGradeSurcharge,
+  getProfileAreaM2,
+  PRICE_WITHOUT_DELIVERY_NOTE,
+  PROFILE_GRADE_LABEL,
+} from '../domain/priceDisplay';
 import { Button } from './ui/Button';
 import { MetricCard } from './ui/MetricCard';
 import { Panel } from './ui/Panel';
@@ -18,6 +23,8 @@ type Props = {
   showStatusBadge?: boolean;
   footerNote?: string;
   onOpenHelp?: () => void;
+  selectedGrade?: ProfileGrade;
+  onGradeChange?: (grade: ProfileGrade) => void;
 };
 
 const getFillStatus = (calculation: CalculationResult): { tone: 'success' | 'warning' | 'error'; label: string } => {
@@ -32,8 +39,6 @@ const getFillStatus = (calculation: CalculationResult): { tone: 'success' | 'war
   }
   return { tone: 'success', label: 'Заполнено корректно' };
 };
-
-const primaryWarning = (warnings: string[]): string | undefined => warnings[0];
 
 const CalcFooterNote = ({ text, onOpenHelp }: { text: string; onOpenHelp?: () => void }) => (
   <div className="calc-panel__footer-note" role="status">
@@ -56,10 +61,16 @@ export const CalculationSummary = ({
   showStatusBadge = true,
   footerNote,
   onOpenHelp,
+  selectedGrade = 'standard',
+  onGradeChange,
 }: Omit<Props, 'warnings'>) => {
   const status = getFillStatus(calculation);
   const stripCount = calculation.byType.reduce((sum, item) => sum + item.count, 0);
   const forCarpets = formatCarpetCountSuffix(calculation.carpetCount);
+  const profileArea = getProfileAreaM2(calculation);
+  const hasContent = stripCount > 0;
+  const surcharge = getGradeSurcharge(calculation);
+  const selectedPrice = getGradePrice(calculation, selectedGrade);
 
   return (
     <div className="calc-summary">
@@ -70,26 +81,49 @@ export const CalculationSummary = ({
           </div>
         )}
         {forCarpets && <MetricCard label="Ковров" value={String(calculation.carpetCount)} />}
-        <MetricCard
-          label={forCarpets ? `Площадь ${forCarpets}` : 'Площадь'}
-          value={`${formatNumber(calculation.totalAreaM2, 3)} м²`}
-        />
-        <MetricCard label="Полос" value={String(stripCount)} />
-        <MetricCard
-          label={forCarpets ? `Стоимость, стандарт ${forCarpets}` : 'Стоимость, стандарт'}
-          value={`${formatMoney(calculation.totalPrice.standard)} ₽`}
-        />
-        <MetricCard
-          label={forCarpets ? `Стоимость, усиленная ${forCarpets}` : 'Стоимость, усиленная'}
-          value={`${formatMoney(calculation.totalPrice.reinforced)} ₽`}
-        />
-        {calculation.kantEnabled && (
-          <MetricCard
-            label={forCarpets ? `Кант ${forCarpets}` : 'Кант'}
-            value={`${formatMoney(calculation.kantPrice)} ₽`}
-          />
+        {hasContent ? (
+          <>
+            <MetricCard
+              label={forCarpets ? `Площадь ${forCarpets}` : 'Площадь'}
+              value={`${formatNumber(profileArea, 3)} м²`}
+            />
+            <MetricCard label="Полос" value={String(stripCount)} />
+          </>
+        ) : (
+          <div className="calc-summary__empty">
+            <p>Выберите наполнение для расчёта</p>
+          </div>
         )}
       </div>
+
+      {hasContent && (
+        <>
+          <div className="calc-grade" role="group" aria-label="Исполнение профиля">
+            {(['standard', 'reinforced'] as const).map((grade) => {
+              const active = selectedGrade === grade;
+              return (
+                <button
+                  key={grade}
+                  type="button"
+                  className={`calc-grade__option${active ? ' calc-grade__option--active' : ''}`}
+                  aria-pressed={active}
+                  onClick={() => onGradeChange?.(grade)}
+                >
+                  {PROFILE_GRADE_LABEL[grade]}
+                </button>
+              );
+            })}
+          </div>
+          <div className="calc-summary__total">
+            <strong className="calc-summary__total-value">{formatMoney(selectedPrice)} ₽</strong>
+            {selectedGrade === 'reinforced' && (
+              <span className="calc-summary__total-hint">+{formatMoney(surcharge)} ₽ к стандарту</span>
+            )}
+            <span className="calc-summary__total-note">{PRICE_WITHOUT_DELIVERY_NOTE}</span>
+          </div>
+        </>
+      )}
+
       {compact && onExpandDetails && (
         <Button variant="ghost" size="sm" onClick={onExpandDetails} className="calc-summary__expand">
           Подробнее
@@ -101,106 +135,24 @@ export const CalculationSummary = ({
   );
 };
 
-export const CalculationPanel = ({ calculation, warnings, onOpenHelp }: Props) => {
-  const [isExpanded, setIsExpanded] = useState(false);
-  const rows = calculation.byType.filter((row) => row.count > 0);
-  const footerWarning = useMemo(() => primaryWarning(warnings), [warnings]);
-  const extraWarnings = useMemo(() => (warnings.length > 1 ? warnings.slice(1) : []), [warnings]);
+export const CalculationPanel = ({
+  calculation,
+  warnings,
+  onOpenHelp,
+  selectedGrade = 'standard',
+  onGradeChange,
+}: Props) => {
+  const footerWarning = useMemo(() => warnings[0], [warnings]);
 
   return (
     <Panel className="calc-panel">
-      <CalculationSummary calculation={calculation} showStatusBadge={!footerWarning} />
-      <Button
-        variant="ghost"
-        size="sm"
-        fullWidth
-        onClick={() => setIsExpanded((prev) => !prev)}
-        className="calc-panel__toggle"
-        aria-expanded={isExpanded}
-      >
-        {isExpanded ? 'Свернуть детали' : 'Развернуть расчёт'}
-        {isExpanded ? <ChevronUp size={14} aria-hidden /> : <ChevronDown size={14} aria-hidden />}
-      </Button>
-      {isExpanded && (
-        <div className="calc-panel__details">
-          <ul className="calc-detail-list">
-            {calculation.carpetCount > 1 && <li>Количество ковров: {calculation.carpetCount} шт.</li>}
-            <li>Заглушки: {calculation.plugCount} шт.</li>
-            <li>Втулки: {calculation.bushingCount} шт.</li>
-            <li>
-              Тросы:{' '}
-              {calculation.cableLayout
-                ? `${calculation.cableLayout.count * calculation.carpetCount} шт.`
-                : 'не размещены'}
-              {calculation.cableLayout && calculation.cableLayout.spacingsMm.length > 0
-                ? `, шаг ${calculation.cableLayout.spacingsMm.join(', ')} мм`
-                : ''}
-            </li>
-            {calculation.narrowWidthDiscountApplied && (
-              <>
-                <li>
-                  Стоимость без скидки: {formatMoney(calculation.subtotalPrice.standard)} ₽ /{' '}
-                  {formatMoney(calculation.subtotalPrice.reinforced)} ₽
-                </li>
-                <li className="calc-discount">
-                  Скидка за узкую ширину (&lt; 1200 мм): −{formatMoney(calculation.narrowWidthDiscountAmount.standard)}{' '}
-                  ₽ / −{formatMoney(calculation.narrowWidthDiscountAmount.reinforced)} ₽ (
-                  {calculation.narrowWidthDiscountPercent}%)
-                </li>
-              </>
-            )}
-            {calculation.kantEnabled && (
-              <li>
-                Кант {calculation.kantWidthMm} мм: {formatNumber(calculation.kantLinearMeters, 3)} пог. м ×{' '}
-                {formatMoney(calculation.kantUnitPrice)} ₽ = {formatMoney(calculation.kantPrice)} ₽. Габарит{' '}
-                {formatMatSizePair(calculation.kantOverallWidthMm, calculation.kantOverallLengthMm)}.
-              </li>
-            )}
-          </ul>
-          <div className="spec-table-wrap">
-            <table className="data-table data-table--compact">
-              <thead>
-                <tr>
-                  <th>Тип</th>
-                  <th>Кол-во</th>
-                  <th>Площадь</th>
-                  <th>Стандарт</th>
-                  <th>Усиленная</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.type}>
-                    <td>{moduleDefinitions[row.type].shortName}</td>
-                    <td>{row.count}</td>
-                    <td>{formatNumber(row.areaM2, 3)}</td>
-                    <td>{formatMoney(row.price.standard)} ₽</td>
-                    <td>{formatMoney(row.price.reinforced)} ₽</td>
-                  </tr>
-                ))}
-                {calculation.kantEnabled && (
-                  <tr>
-                    <td>Кант {calculation.kantWidthMm} мм</td>
-                    <td>{formatNumber(calculation.kantLinearMeters, 3)} пог. м</td>
-                    <td>-</td>
-                    <td>{formatMoney(calculation.kantPrice)} ₽</td>
-                    <td>{formatMoney(calculation.kantPrice)} ₽</td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-          {extraWarnings.length > 0 && (
-            <div className="calc-panel__extra-warnings">
-              {extraWarnings.map((warning) => (
-                <p key={warning} className="calc-panel__hint">
-                  {warning}
-                </p>
-              ))}
-            </div>
-          )}
-        </div>
-      )}
+      <CalculationSummary
+        calculation={calculation}
+        showStatusBadge={!footerWarning}
+        selectedGrade={selectedGrade}
+        onGradeChange={onGradeChange}
+        onOpenHelp={onOpenHelp}
+      />
       {footerWarning && <CalcFooterNote text={footerWarning} onOpenHelp={onOpenHelp} />}
     </Panel>
   );

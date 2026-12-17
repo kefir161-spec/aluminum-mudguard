@@ -1,9 +1,11 @@
 import { BookOpen, Maximize2, Minimize2 } from 'lucide-react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ProductConfig } from '../domain/types';
 import { useConstructorFullscreen } from '../hooks/useConstructorFullscreen';
 import { useElementSize } from '../hooks/useElementSize';
 import { useStripKeyboardNavigation } from '../hooks/useStripKeyboardNavigation';
+import { buildLayoutGeometry } from '../renderers/layoutGeometry';
+import { getTopViewChrome, getTopViewDrawable, TOP_VIEW_MAT_SIZE_FACTOR } from '../renderers/topViewLayout';
 import { TopViewRenderer } from '../renderers/TopViewRenderer';
 import { IconButton } from './ui/IconButton';
 import { Button } from './ui/Button';
@@ -92,6 +94,36 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
     .filter(Boolean)
     .join(' ');
 
+  const emptyGuideStyle = useMemo(() => {
+    if (config.strips.length > 0) return undefined;
+    const viewport = renderProfile.viewport;
+    if (!viewport) return undefined;
+
+    const chrome = getTopViewChrome(renderProfile.isFullscreen, viewport);
+    const drawable = getTopViewDrawable(chrome);
+    const layout = buildLayoutGeometry(
+      config,
+      drawable.width,
+      drawable.height,
+      drawable.originX,
+      drawable.originY,
+      { fit: 'contain', align: 'start', sizeFactor: TOP_VIEW_MAT_SIZE_FACTOR },
+    );
+
+    // SVG: viewBox = chrome, preserveAspectRatio xMidYMin meet
+    const scale = Math.min(viewport.width / chrome.viewWidth, viewport.height / chrome.viewHeight);
+    const offsetX = (viewport.width - chrome.viewWidth * scale) / 2;
+    const offsetY = 0;
+    const centerX = offsetX + (layout.outerX + layout.outerWidthPx / 2) * scale;
+    const centerY = offsetY + (layout.outerY + layout.outerHeightPx / 2) * scale;
+
+    return {
+      left: centerX,
+      top: centerY,
+      width: Math.max(160, Math.min(390, layout.outerWidthPx * scale - 24)),
+    };
+  }, [config, renderProfile.isFullscreen, renderProfile.viewport]);
+
   return (
     <div className="constructor-view-root">
       {isOverlayActive && (
@@ -117,7 +149,7 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
             viewport={renderProfile.viewport}
           />
           {config.strips.length === 0 && (
-            <div className="constructor-empty-guide">
+            <div className="constructor-empty-guide" style={emptyGuideStyle}>
               <h2>Соберите первый ковёр</h2>
               <p>
                 В «Параметры» укажите размеры. В «Профили» добавьте нужную последовательность и

@@ -70,12 +70,14 @@
 .ui-btn--danger {
   background: var(--danger-soft);
   border-color: #fecaca;
-  color: var(--danger);
+  /* Темнее базового --danger: контраст текста ≥ 4.5:1 на светлом фоне */
+  color: #b91c1c;
 }
 
 .ui-btn--danger:hover:not(:disabled) {
   background: #fee2e2;
   border-color: #fca5a5;
+  color: #991b1b;
 }
 
 .ui-btn--success {
@@ -357,7 +359,12 @@
     opacity 140ms ease;
 }
 
+.ui-accordion__content[hidden] {
+  display: none;
+}
+
 .ui-accordion__content[data-state='open'] {
+  display: grid;
   grid-template-rows: 1fr;
   opacity: 1;
 }

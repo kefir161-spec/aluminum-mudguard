@@ -112,15 +112,23 @@ const svgMarkupToImage = async (svgMarkup: string): Promise<LoadedSvgImage> => {
   }
 };
 
-const canvasToPngBlob = (canvas: HTMLCanvasElement): Promise<Blob> =>
+const canvasToBlob = (
+  canvas: HTMLCanvasElement,
+  type: 'image/png' | 'image/jpeg',
+  quality?: number,
+): Promise<Blob> =>
   new Promise((resolve, reject) => {
-    canvas.toBlob((blob) => {
-      if (blob) {
-        resolve(blob);
-      } else {
-        reject(new Error('Не удалось преобразовать чертёж в PNG.'));
-      }
-    }, 'image/png');
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(blob);
+        } else {
+          reject(new Error('Не удалось преобразовать чертёж в изображение.'));
+        }
+      },
+      type,
+      quality,
+    );
   });
 
 const blobToDataUrl = (blob: Blob): Promise<string> =>
@@ -131,10 +139,12 @@ const blobToDataUrl = (blob: Blob): Promise<string> =>
     reader.readAsDataURL(blob);
   });
 
-/** Захват SVG-чертежа без html-to-image — стабильнее с clip-path и url(#). */
-export const captureDrawingSheetPngBlob = async (
+type CaptureFormat = 'png' | 'jpeg';
+
+const captureDrawingSheetBlob = async (
   node: HTMLElement,
   options: ExportImageOptions,
+  format: CaptureFormat,
 ): Promise<Blob> => {
   const svg = node.querySelector('svg');
   if (!(svg instanceof SVGSVGElement)) {
@@ -175,7 +185,9 @@ export const captureDrawingSheetPngBlob = async (
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-    return await canvasToPngBlob(canvas);
+    return format === 'jpeg'
+      ? await canvasToBlob(canvas, 'image/jpeg', 0.86)
+      : await canvasToBlob(canvas, 'image/png');
   } catch (error) {
     throw new Error(`Не удалось сформировать изображение чертежа: ${describeUnknownError(error)}`, {
       cause: error,
@@ -184,6 +196,17 @@ export const captureDrawingSheetPngBlob = async (
     revokeObjectUrl?.();
   }
 };
+
+/** Захват SVG-чертежа без html-to-image — стабильнее с clip-path и url(#). */
+export const captureDrawingSheetPngBlob = async (
+  node: HTMLElement,
+  options: ExportImageOptions,
+): Promise<Blob> => captureDrawingSheetBlob(node, options, 'png');
+
+export const captureDrawingSheetJpegDataUrl = async (
+  node: HTMLElement,
+  options: ExportImageOptions,
+): Promise<string> => blobToDataUrl(await captureDrawingSheetBlob(node, options, 'jpeg'));
 
 export const captureDrawingSheetPngDataUrl = async (
   node: HTMLElement,

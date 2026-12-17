@@ -2,6 +2,7 @@ import type { CalculationResult, ProductConfig } from '../domain/types';
 import { formatMoney, formatNumber } from '../domain/calculations';
 import { formatCarpetCountSuffix } from '../domain/carpetCount';
 import { formatMatSizePair } from '../domain/dimensionLabels';
+import { getOverallAreaM2, getProfileAreaM2 } from '../domain/priceDisplay';
 import { moduleDefinitions } from '../domain/moduleDefinitions';
 
 type Props = {
@@ -113,8 +114,9 @@ export const SpecPanel = ({ config, calculation }: Props) => {
           шт.; тросы — {cableText}.
         </p>
         <p>
-          <strong>Итоговая площадь:</strong> {formatNumber(calculation.totalAreaM2, 3)} м²
-          {forCarpets ? ` ${forCarpets}` : ''}.
+          <strong>Габарит:</strong> {formatNumber(getOverallAreaM2(calculation), 3)} м²
+          {forCarpets ? ` ${forCarpets}` : ''}. <strong>Площадь профилей:</strong>{' '}
+          {formatNumber(getProfileAreaM2(calculation), 3)} м² (по ней считается стоимость вставок).
         </p>
         {carpetCount > 1 && (
           <p>
@@ -124,7 +126,7 @@ export const SpecPanel = ({ config, calculation }: Props) => {
         {calculation.kantEnabled && (
           <p>
             <strong>Кант:</strong> цена {formatMoney(calculation.kantUnitPrice)} ₽/пог. м. Габарит с кантом{' '}
-            {formatMatSizePair(calculation.kantOverallWidthMm, calculation.kantOverallLengthMm)}.
+            {formatMatSizePair(calculation.kantOverallLengthMm, calculation.kantOverallWidthMm)}.
           </p>
         )}
       </div>

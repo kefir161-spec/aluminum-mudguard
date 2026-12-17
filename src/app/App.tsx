@@ -15,7 +15,6 @@ import { OptimaPropertiesPanel } from '../components/optima/OptimaPropertiesPane
 import { OptimaSpecPanel } from '../components/optima/OptimaSpecPanel';
 import { PresetPanel } from '../components/PresetPanel';
 import { ProjectStoragePanel } from '../components/ProjectStoragePanel';
-import { SaveStatusIndicator } from '../components/SaveStatusIndicator';
 import { PropertiesPanel } from '../components/PropertiesPanel';
 import { SpecPanel } from '../components/SpecPanel';
 import { Tabs } from '../components/Tabs';
@@ -28,7 +27,7 @@ import { useToast } from '../components/ui/useToast';
 import { calculateConfig } from '../domain/calculations';
 import { calculateOptima } from '../domain/optima/calculate';
 import { layoutPresets } from '../domain/presets';
-import type { DimensionSource } from '../domain/types';
+import type { DimensionSource, ProfileGrade } from '../domain/types';
 import { getProjectKind, isAluminumConfig, isOptimaProConfig } from '../domain/types';
 import { validateConfigWithCalculation } from '../domain/validation';
 import { exportDrawingPdf, exportDrawingPng } from '../export/drawingExport';
@@ -68,10 +67,13 @@ function AppContent() {
     setOptimaKantColor,
     setOptimaModuleLayout,
     paintOptimaModule,
+    paintOptimaKant,
     applyOptimaKitPreset,
     clearOptimaPaint,
+    undoLastChange,
     newProject,
     saveCurrentProject,
+    saveAsVariant,
     loadProject,
     deleteProject,
     loadDemoProjects,
@@ -110,6 +112,7 @@ function AppContent() {
   const [mobileSheet, setMobileSheet] = useState<MobileSheet>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isManagerBonusOpen, setIsManagerBonusOpen] = useState(false);
+  const [selectedGrade, setSelectedGrade] = useState<ProfileGrade>('standard');
   const [lastSavedUpdatedAt, setLastSavedUpdatedAt] = useState(config.updatedAt);
   const wasManagerBonusEligibleRef = useRef(false);
 
@@ -120,6 +123,33 @@ function AppContent() {
     const timer = window.setTimeout(() => setStatusMessage(undefined), 4000);
     return () => window.clearTimeout(timer);
   }, [statusMessage]);
+
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      const isUndo = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey;
+      if (!isUndo) return;
+      const target = event.target;
+      if (target instanceof HTMLElement) {
+        const tag = target.tagName;
+        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) {
+          return;
+        }
+      }
+      if (document.querySelector('[aria-modal="true"]')) return;
+      if (!undoLastChange()) return;
+      event.preventDefault();
+      showToast('Отменено', 'neutral');
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undoLastChange, showToast]);
+
+  const handleStripClick = (stripId: string) => {
+    selectStrip(stripId);
+    if (window.matchMedia('(max-width: 1023px)').matches) {
+      setMobileSheet('params');
+    }
+  };
 
   useEffect(() => {
     const eligible = Boolean(optimaCalculation?.managerBonusEligible);
@@ -180,7 +210,8 @@ function AppContent() {
     if (kind === productKind) return;
     switchProductKind(kind);
     const next = useConfiguratorStore.getState().config;
-    setLastSavedUpdatedAt(next.updatedAt);
+    const saved = useConfiguratorStore.getState().projects.find((item) => item.id === next.id);
+    setLastSavedUpdatedAt(saved?.updatedAt === next.updatedAt ? next.updatedAt : undefined);
     showToast(
       kind === 'optimaPro' ? 'Режим «Модульный ковёр Optima Pro»' : 'Режим «Алюминиевый ковёр»',
       'neutral',
@@ -189,6 +220,12 @@ function AppContent() {
 
   const runExport = async (format: 'pdf' | 'png') => {
     if (exportInFlightRef.current) return;
+    if (aluminumConfig && aluminumConfig.strips.length === 0) {
+      const message = 'Добавьте профили перед выгрузкой чертежа.';
+      setStatusMessage({ text: message, tone: 'error' });
+      showToast(message, 'error');
+      return;
+    }
     exportInFlightRef.current = true;
     setIsExporting(true);
     setStatusMessage(undefined);
@@ -237,6 +274,7 @@ function AppContent() {
       onManagerName={(value) => setProjectMeta('managerName', value)}
       onDrawingComment={(value) => setProjectMeta('drawingComment', value)}
       onUpdateStrip={(key, value) => updateSelectedStrip({ [key]: value })}
+      onSelectStripId={selectStrip}
     />
   ) : null;
 
@@ -323,9 +361,8 @@ function AppContent() {
         onExportPng={() => runExport('png')}
         isExporting={isExporting}
         statusMessage={statusMessage}
+        isDirty={isDirty}
       />
-
-      <SaveStatusIndicator isDirty={isDirty} />
 
       <div className="app-workspace">
         <aside className="left-panel" aria-label={isOptima ? 'Optima Pro' : 'Профили и шаблоны'}>
@@ -352,13 +389,17 @@ function AppContent() {
           >
             {activeTab === 'constructor' &&
               (isOptima ? (
-                <OptimaConstructorView config={config} onPaintCell={paintOptimaModule} />
+                <OptimaConstructorView
+                  config={config}
+                  onPaintCell={paintOptimaModule}
+                  onPaintKant={paintOptimaKant}
+                />
               ) : (
                 aluminumConfig && (
                   <ConstructorView
                     config={aluminumConfig}
                     selectedStripId={selectedStripId}
-                    onStripClick={selectStrip}
+                    onStripClick={handleStripClick}
                     onStripRemove={removeStrip}
                     onOpenHelp={() => setIsHelpDrawerOpen(true)}
                   />
@@ -399,6 +440,8 @@ function AppContent() {
                   calculation={aluminumCalculation}
                   warnings={warnings}
                   onOpenHelp={() => setIsHelpDrawerOpen(true)}
+                  selectedGrade={selectedGrade}
+                  onGradeChange={setSelectedGrade}
                 />
               )
             )}
@@ -422,6 +465,8 @@ function AppContent() {
               footerNote={warnings[0]}
               onOpenHelp={() => setIsHelpDrawerOpen(true)}
               onExpandDetails={() => setMobileSheet('calc')}
+              selectedGrade={selectedGrade}
+              onGradeChange={setSelectedGrade}
             />
           )
         )}
@@ -458,9 +503,11 @@ function AppContent() {
         <ProjectStoragePanel
           projects={projects}
           currentProjectId={config.id}
+          currentKind={productKind}
           onLoad={handleLoadProject}
           onDelete={deleteProject}
           onLoadDemo={loadDemoProjects}
+          onSaveAsVariant={saveAsVariant}
         />
       </Drawer>
 
@@ -507,6 +554,8 @@ function AppContent() {
               calculation={aluminumCalculation}
               warnings={warnings}
               onOpenHelp={() => setIsHelpDrawerOpen(true)}
+              selectedGrade={selectedGrade}
+              onGradeChange={setSelectedGrade}
             />
           )
         )}

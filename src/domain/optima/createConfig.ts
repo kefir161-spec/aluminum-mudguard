@@ -49,6 +49,7 @@ export const normalizeOptimaConfig = (config: OptimaProConfig): OptimaProConfig 
     kantColor: config.kantColor ?? baseColor,
     moduleLayout: isOptimaModuleLayout(config.moduleLayout) ? config.moduleLayout : 'standard',
     carpetCount: clampCarpetCount(config.carpetCount ?? 1),
+    compareVariant: config.compareVariant === 'A' || config.compareVariant === 'B' ? config.compareVariant : undefined,
   };
 };
 

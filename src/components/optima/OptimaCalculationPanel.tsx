@@ -1,5 +1,6 @@
 import { OPTIMA_COLORS } from '../../domain/optima/constants';
 import type { OptimaCalculation } from '../../domain/optima/types';
+import { PRICE_WITHOUT_DELIVERY_NOTE } from '../../domain/priceDisplay';
 import { MetricCard } from '../ui/MetricCard';
 import { Panel } from '../ui/Panel';
 import { SectionHeader } from '../ui/SectionHeader';
@@ -53,6 +54,7 @@ export const OptimaCalculationPanel = ({ calculation }: Props) => (
         <span>К оплате</span>
         <strong>{money(calculation.totalPrice)}</strong>
       </div>
+      <p className="calc-summary__total-note">{PRICE_WITHOUT_DELIVERY_NOTE}</p>
       {calculation.managerBonusEligible && (
         <p className="optima-discount__bonus">
           Доступна дополнительная скидка — уточняйте у менеджера
@@ -86,6 +88,7 @@ export const OptimaCalculationSummary = ({
 }) => (
   <div className={`calc-summary${compact ? ' calc-summary--compact' : ''}`}>
     <strong>{money(calculation.totalPrice)}</strong>
+    <span className="calc-summary__total-note">{PRICE_WITHOUT_DELIVERY_NOTE}</span>
     <span className="field-hint">
       {calculation.overallWidthMm}×{calculation.overallLengthMm} · {calculation.moduleCount} мод.
       {calculation.discountPercent > 0 ? ` · −${calculation.discountPercent}%` : ''}

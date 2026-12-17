@@ -33,7 +33,14 @@ export const AccordionSection = ({ title, defaultOpen = false, open, onToggle, c
         <span>{title}</span>
         <ChevronDown size={16} className="ui-accordion__chevron" aria-hidden />
       </button>
-      <div className="ui-accordion__content" data-state={isOpen ? 'open' : 'closed'} id={contentId}>
+      <div
+        className="ui-accordion__content"
+        data-state={isOpen ? 'open' : 'closed'}
+        id={contentId}
+        hidden={!isOpen}
+        inert={!isOpen ? true : undefined}
+        aria-hidden={!isOpen}
+      >
         <div className="ui-accordion__content-inner">{children}</div>
       </div>
     </div>

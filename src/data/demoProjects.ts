@@ -1,6 +1,6 @@
 import type { ProductConfig } from '../domain/types';
 import { CABLE_EDGE_OFFSET_DEFAULT_MM } from '../domain/constants';
-import { getStripNominalWidth } from '../domain/layoutRules';
+import { buildStripsFromPattern } from '../domain/layoutRules';
 import { resolveCarpetDimensions } from '../domain/pitDimensions';
 import { productionConstants } from '../domain/validation';
 
@@ -14,12 +14,10 @@ export const DEMO_PROJECT_IDS = {
 
 export const demoProjectIdSet = new Set<string>(Object.values(DEMO_PROJECT_IDS));
 
-const makeStrips = (pattern: Array<'rubber' | 'pile' | 'brush' | 'scraper'>, count: number) =>
-  Array.from({ length: count }, (_, index) => ({
-    id: crypto.randomUUID(),
-    type: pattern[index % pattern.length],
-    widthMm: getStripNominalWidth(pattern[index % pattern.length]),
-  }));
+const filledStrips = (
+  pattern: Array<'rubber' | 'pile' | 'brush' | 'scraper'>,
+  orderWidthMm: number,
+) => buildStripsFromPattern(pattern, orderWidthMm).strips;
 
 export const createDemoProjects = (): ProductConfig[] => {
   const carpet1 = resolveCarpetDimensions(1200, 1800, 'carpet');
@@ -41,7 +39,9 @@ export const createDemoProjects = (): ProductConfig[] => {
       defaultStripWidthMm: productionConstants.defaultStripWidthMm,
       layoutPattern: ['rubber', 'pile'],
       cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: makeStrips(['rubber', 'pile'], 40),
+      strips: filledStrips(['rubber', 'pile'], carpet1.totalWidthMm),
+      autoFillEnabled: true,
+      fitToOrderSize: true,
       createdAt: now,
       updatedAt: now,
     },
@@ -59,7 +59,9 @@ export const createDemoProjects = (): ProductConfig[] => {
       defaultStripWidthMm: productionConstants.defaultStripWidthMm,
       layoutPattern: ['pile', 'scraper', 'rubber'],
       cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: makeStrips(['pile', 'scraper', 'rubber'], 30),
+      strips: filledStrips(['pile', 'scraper', 'rubber'], carpet2.totalWidthMm),
+      autoFillEnabled: true,
+      fitToOrderSize: true,
       createdAt: now,
       updatedAt: now,
     },
@@ -77,7 +79,9 @@ export const createDemoProjects = (): ProductConfig[] => {
       defaultStripWidthMm: productionConstants.defaultStripWidthMm,
       layoutPattern: ['rubber', 'scraper', 'brush'],
       cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: makeStrips(['rubber', 'scraper', 'brush'], 45),
+      strips: filledStrips(['rubber', 'scraper', 'brush'], carpet3.totalWidthMm),
+      autoFillEnabled: true,
+      fitToOrderSize: true,
       createdAt: now,
       updatedAt: now,
     },

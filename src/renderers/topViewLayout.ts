@@ -15,7 +15,7 @@ const DEFAULT_VIEW_WIDTH = 920;
 const DEFAULT_VIEW_HEIGHT = 460;
 
 /** Доля области рисования, занимаемая полотном в конструкторе. */
-export const TOP_VIEW_MAT_SIZE_FACTOR = 0.9;
+export const TOP_VIEW_MAT_SIZE_FACTOR = 0.96;
 
 export const getTopViewChrome = (
   isFullscreen: boolean,
@@ -40,16 +40,17 @@ export const getTopViewChrome = (
     };
   }
 
+  // Чуть ниже: место под «Вид сверху» и размерную линию, ширина как была.
   return {
     viewWidth,
     viewHeight,
     marginX: 8,
-    marginTop: 8,
+    marginTop: 28,
     marginBottom: 8,
-    dimTop: 26,
+    dimTop: 36,
     dimLeft: 36,
     titleX: 8,
-    titleY: 14,
+    titleY: 16,
     showTitle: true,
   };
 };

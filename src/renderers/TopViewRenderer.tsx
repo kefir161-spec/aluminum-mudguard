@@ -41,7 +41,7 @@ export const TopViewRenderer = ({
     drawable.height,
     drawable.originX,
     drawable.originY,
-    { fit: 'contain', align: 'center', sizeFactor: TOP_VIEW_MAT_SIZE_FACTOR },
+    { fit: 'contain', align: 'start', sizeFactor: TOP_VIEW_MAT_SIZE_FACTOR },
   );
   const lengthPxPerMm = getLengthPxPerMm(layout.matWidthPx, config.totalLengthMm);
   const layoutRects = layout.rects;
@@ -64,7 +64,7 @@ export const TopViewRenderer = ({
       width="100%"
       height="100%"
       viewBox={`0 0 ${chrome.viewWidth} ${chrome.viewHeight}`}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio="xMidYMin meet"
       className="renderer-svg renderer-svg--fill"
     >
       <ProfileTextureDefs widthScale={layout.scale} lengthPxPerMm={lengthPxPerMm} />
@@ -180,7 +180,7 @@ export const TopViewRenderer = ({
         );
       })}
 
-      {remainderMm > 0 && (
+      {config.strips.length > 0 && remainderMm > 0 && (
         <g className="remainder-zone">
           <rect
             x={layout.matX}

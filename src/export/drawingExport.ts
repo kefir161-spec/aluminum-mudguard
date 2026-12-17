@@ -1,7 +1,10 @@
 import { syncFitLineBadges } from '../renderers/fitLineBadge';
 import { SHEET_HEIGHT_PX, SHEET_WIDTH_PX } from '../domain/eskd';
-import { captureDrawingSheetPngBlob, captureDrawingSheetPngDataUrl } from './captureDrawingSheet';
-import { savePdfFromPngDataUrl } from './exportPdf';
+import {
+  captureDrawingSheetJpegDataUrl,
+  captureDrawingSheetPngBlob,
+} from './captureDrawingSheet';
+import { savePdfFromImageDataUrl } from './exportPdf';
 import { savePngFromBlob } from './exportPng';
 
 export const DRAWING_EXPORT_WIDTH = SHEET_WIDTH_PX;
@@ -34,13 +37,20 @@ const exportFromNode = async (
   syncFitLineBadges(node);
   await waitForPaint();
 
-  const options = { width: DRAWING_EXPORT_WIDTH, height: DRAWING_EXPORT_HEIGHT, pixelRatio: 2 };
-
   if (format === 'pdf') {
-    const dataUrl = await captureDrawingSheetPngDataUrl(node, options);
-    savePdfFromPngDataUrl(dataUrl, fileName);
+    // JPEG + умеренный pixelRatio — письмо/мессенджер без 13 МБ растра.
+    const dataUrl = await captureDrawingSheetJpegDataUrl(node, {
+      width: DRAWING_EXPORT_WIDTH,
+      height: DRAWING_EXPORT_HEIGHT,
+      pixelRatio: 1.5,
+    });
+    savePdfFromImageDataUrl(dataUrl, fileName);
   } else {
-    const blob = await captureDrawingSheetPngBlob(node, options);
+    const blob = await captureDrawingSheetPngBlob(node, {
+      width: DRAWING_EXPORT_WIDTH,
+      height: DRAWING_EXPORT_HEIGHT,
+      pixelRatio: 2,
+    });
     savePngFromBlob(blob, fileName);
   }
 };

@@ -13,9 +13,47 @@ import { calculateOptima } from '../../domain/optima/calculate';
 type Props = {
   config: OptimaProConfig;
   onPaintCell?: (col: number, row: number) => void;
+  onPaintKant?: () => void;
   interactive?: boolean;
   /** Без корневого <svg> — для вложения в чертёж без foreignObject. */
   embedded?: boolean;
+};
+
+const KantHit = ({
+  x,
+  y,
+  w,
+  h,
+  enabled,
+  onPaint,
+}: {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+  enabled: boolean;
+  onPaint: () => void;
+}) => {
+  if (!enabled) return null;
+  return (
+    <rect
+      x={x}
+      y={y}
+      width={w}
+      height={h}
+      fill="transparent"
+      className="optima-top-view__kant-hit"
+      onClick={onPaint}
+      onPointerDown={(event) => {
+        if (event.buttons === 1) onPaint();
+      }}
+      onPointerEnter={(event) => {
+        if (event.buttons === 1) onPaint();
+      }}
+    >
+      <title>Кант</title>
+    </rect>
+  );
 };
 
 /**
@@ -64,6 +102,7 @@ const PlacedTexture = ({
 export const OptimaTopView = ({
   config,
   onPaintCell,
+  onPaintKant,
   interactive = true,
   embedded = false,
 }: Props) => {
@@ -76,10 +115,16 @@ export const OptimaTopView = ({
   const fieldW = config.cols * OPTIMA_MODULE_MM;
   const fieldH = config.rows * OPTIMA_MODULE_MM;
   const kantFilter = optimaColorFilter(config.kantColor);
+  const kantPaintable = Boolean(interactive && onPaintKant && config.hasKant);
 
   const paint = (col: number, row: number) => {
     if (!interactive || !onPaintCell) return;
     onPaintCell(col, row);
+  };
+
+  const paintKant = () => {
+    if (!kantPaintable || !onPaintKant) return;
+    onPaintKant();
   };
 
   const content = (
@@ -220,6 +265,76 @@ export const OptimaTopView = ({
             rotate={270}
             filter={kantFilter}
           />
+
+          {Array.from({ length: config.cols }, (_, col) => (
+            <KantHit
+              key={`hit-kt-${col}`}
+              x={fieldX + col * OPTIMA_MODULE_MM}
+              y={0}
+              w={OPTIMA_MODULE_MM}
+              h={pad}
+              enabled={kantPaintable}
+              onPaint={paintKant}
+            />
+          ))}
+          {Array.from({ length: config.cols }, (_, col) => (
+            <KantHit
+              key={`hit-kb-${col}`}
+              x={fieldX + col * OPTIMA_MODULE_MM}
+              y={fieldY + fieldH}
+              w={OPTIMA_MODULE_MM}
+              h={pad}
+              enabled={kantPaintable}
+              onPaint={paintKant}
+            />
+          ))}
+          {Array.from({ length: config.rows }, (_, row) => (
+            <KantHit
+              key={`hit-kl-${row}`}
+              x={0}
+              y={fieldY + row * OPTIMA_MODULE_MM}
+              w={pad}
+              h={OPTIMA_MODULE_MM}
+              enabled={kantPaintable}
+              onPaint={paintKant}
+            />
+          ))}
+          {Array.from({ length: config.rows }, (_, row) => (
+            <KantHit
+              key={`hit-kr-${row}`}
+              x={fieldX + fieldW}
+              y={fieldY + row * OPTIMA_MODULE_MM}
+              w={pad}
+              h={OPTIMA_MODULE_MM}
+              enabled={kantPaintable}
+              onPaint={paintKant}
+            />
+          ))}
+          <KantHit x={0} y={0} w={pad} h={pad} enabled={kantPaintable} onPaint={paintKant} />
+          <KantHit
+            x={fieldX + fieldW}
+            y={0}
+            w={pad}
+            h={pad}
+            enabled={kantPaintable}
+            onPaint={paintKant}
+          />
+          <KantHit
+            x={fieldX + fieldW}
+            y={fieldY + fieldH}
+            w={pad}
+            h={pad}
+            enabled={kantPaintable}
+            onPaint={paintKant}
+          />
+          <KantHit
+            x={0}
+            y={fieldY + fieldH}
+            w={pad}
+            h={pad}
+            enabled={kantPaintable}
+            onPaint={paintKant}
+          />
         </g>
       )}
     </>
@@ -235,7 +350,7 @@ export const OptimaTopView = ({
       width="100%"
       height="100%"
       viewBox={`0 0 ${viewW} ${viewH}`}
-      preserveAspectRatio="xMidYMid meet"
+      preserveAspectRatio="xMidYMin meet"
       role="img"
       aria-label={`Optima Pro ${calc.overallWidthMm}×${calc.overallLengthMm} мм`}
     >

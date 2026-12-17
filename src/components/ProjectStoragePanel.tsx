@@ -1,8 +1,14 @@
-import { FolderOpen, Upload } from 'lucide-react';
-import { useState } from 'react';
+import { FolderOpen, GitCompareArrows, Upload } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { DEMO_PROJECT_IDS } from '../data/demoProjects';
-import type { AnyProjectConfig } from '../domain/types';
+import {
+  buildVariantSnapshot,
+  findCompareVariant,
+  formatPriceRub,
+} from '../domain/projectVariants';
+import type { AnyProjectConfig, ProductKind } from '../domain/types';
 import { getProjectKind } from '../domain/types';
+import { VariantComparePanel } from './VariantComparePanel';
 import { Button } from './ui/Button';
 import { ConfirmDialog } from './ui/ConfirmDialog';
 import { useToast } from './ui/useToast';
@@ -10,9 +16,11 @@ import { useToast } from './ui/useToast';
 type Props = {
   projects: AnyProjectConfig[];
   currentProjectId: string;
+  currentKind: ProductKind;
   onLoad: (projectId: string) => void;
   onDelete: (projectId: string) => void;
   onLoadDemo: () => void;
+  onSaveAsVariant: (slot: 'A' | 'B') => void;
 };
 
 const hasAllDemoProjects = (projects: AnyProjectConfig[]): boolean => {
@@ -28,9 +36,35 @@ const hasAllDemoProjects = (projects: AnyProjectConfig[]): boolean => {
   );
 };
 
-export const ProjectStoragePanel = ({ projects, currentProjectId, onLoad, onDelete, onLoadDemo }: Props) => {
+export const ProjectStoragePanel = ({
+  projects,
+  currentProjectId,
+  currentKind,
+  onLoad,
+  onDelete,
+  onLoadDemo,
+  onSaveAsVariant,
+}: Props) => {
   const { showToast } = useToast();
   const [deleteTarget, setDeleteTarget] = useState<AnyProjectConfig | null>(null);
+  const [isCompareOpen, setIsCompareOpen] = useState(false);
+
+  const variantA = useMemo(
+    () => findCompareVariant(projects, currentKind, 'A'),
+    [projects, currentKind],
+  );
+  const variantB = useMemo(
+    () => findCompareVariant(projects, currentKind, 'B'),
+    [projects, currentKind],
+  );
+  const variantAPrice = useMemo(
+    () => (variantA ? formatPriceRub(buildVariantSnapshot(variantA).price) : null),
+    [variantA],
+  );
+  const variantBPrice = useMemo(
+    () => (variantB ? formatPriceRub(buildVariantSnapshot(variantB).price) : null),
+    [variantB],
+  );
 
   const confirmDelete = () => {
     if (deleteTarget) {
@@ -52,6 +86,25 @@ export const ProjectStoragePanel = ({ projects, currentProjectId, onLoad, onDele
     showToast('Загрузка сохранённого проекта из файла — в разработке', 'neutral');
   };
 
+  const handleSaveVariant = (slot: 'A' | 'B') => {
+    onSaveAsVariant(slot);
+    showToast(`Сохранён вариант ${slot}`, 'success');
+  };
+
+  if (isCompareOpen && variantA && variantB) {
+    return (
+      <VariantComparePanel
+        variantA={variantA}
+        variantB={variantB}
+        onOpen={(projectId) => {
+          onLoad(projectId);
+          setIsCompareOpen(false);
+        }}
+        onClose={() => setIsCompareOpen(false)}
+      />
+    );
+  }
+
   return (
     <>
       <div className="project-storage">
@@ -65,6 +118,41 @@ export const ProjectStoragePanel = ({ projects, currentProjectId, onLoad, onDele
             Загрузить сохранённый проект
           </Button>
         </div>
+
+        <div className="project-storage__variants">
+          <p className="ui-field-label">Сравнение вариантов</p>
+          <div className="project-storage__variant-row">
+            <Button variant="secondary" size="sm" onClick={() => handleSaveVariant('A')}>
+              Сохранить как A
+            </Button>
+            <Button variant="secondary" size="sm" onClick={() => handleSaveVariant('B')}>
+              Сохранить как B
+            </Button>
+          </div>
+          <Button
+            variant="primary"
+            size="sm"
+            fullWidth
+            disabled={!variantA || !variantB}
+            onClick={() => setIsCompareOpen(true)}
+          >
+            <GitCompareArrows size={16} aria-hidden />
+            Сравнить A и B
+          </Button>
+          <p className="field-hint project-storage__variant-status">
+            <span>
+              {variantA
+                ? `A · ${variantAPrice}`
+                : 'A · не сохранён'}
+            </span>
+            <span>
+              {variantB
+                ? `B · ${variantBPrice}`
+                : 'B · не сохранён'}
+            </span>
+          </p>
+        </div>
+
         <div className="project-list">
           {projects.length === 0 && <p className="field-hint">Пока нет сохранённых проектов.</p>}
           {projects.map((project) => (
@@ -76,6 +164,7 @@ export const ProjectStoragePanel = ({ projects, currentProjectId, onLoad, onDele
                 <strong className="project-card__name">{project.projectName}</strong>
                 <span className="field-hint">
                   {getProjectKind(project) === 'optimaPro' ? 'Optima Pro · ' : 'Алюминий · '}
+                  {project.compareVariant ? `вариант ${project.compareVariant} · ` : ''}
                   {new Date(project.updatedAt).toLocaleString('ru-RU')}
                 </span>
               </div>

@@ -1,15 +1,26 @@
 import { useState } from 'react';
 import { formatMmInput } from '../domain/numbers';
 
+export type MmClampInfo = {
+  attempted: number;
+  applied: number;
+  bound: 'min' | 'max';
+};
+
 type Props = {
   value: number;
   onCommit: (value: number) => void;
+  /** null — ввод в пределах; иначе значение приведено к min/max. */
+  onClamped?: (info: MmClampInfo | null) => void;
   min?: number;
   max?: number;
   fractionDigits?: number;
   disabled?: boolean;
   className?: string;
   variant?: 'default' | 'mm';
+  id?: string;
+  'aria-label'?: string;
+  'aria-invalid'?: boolean;
 };
 
 const parseDraft = (raw: string): number | null => {
@@ -19,22 +30,25 @@ const parseDraft = (raw: string): number | null => {
   return Number.isFinite(parsed) ? parsed : null;
 };
 
-const clampValue = (value: number, min?: number, max?: number): number => {
-  let next = value;
-  if (min !== undefined) next = Math.max(min, next);
-  if (max !== undefined) next = Math.min(max, next);
-  return next;
+const clampValue = (value: number, min?: number, max?: number): { value: number; bound?: 'min' | 'max' } => {
+  if (min !== undefined && value < min) return { value: min, bound: 'min' };
+  if (max !== undefined && value > max) return { value: max, bound: 'max' };
+  return { value };
 };
 
 export const NumericMmField = ({
   value,
   onCommit,
+  onClamped,
   min,
   max,
   fractionDigits = 0,
   disabled = false,
   className = 'field-full',
   variant = 'default',
+  id,
+  'aria-label': ariaLabel,
+  'aria-invalid': ariaInvalid,
 }: Props) => {
   const [draft, setDraft] = useState('');
   const [focused, setFocused] = useState(false);
@@ -48,13 +62,18 @@ export const NumericMmField = ({
     }
     const rounded =
       fractionDigits === 0 ? Math.round(parsed) : formatMmInput(parsed, fractionDigits);
-    onCommit(clampValue(rounded, min, max));
+    const { value: next, bound } = clampValue(rounded, min, max);
+    onClamped?.(bound ? { attempted: rounded, applied: next, bound } : null);
+    onCommit(next);
   };
 
   const inputProps = {
+    id,
     type: 'text' as const,
     inputMode: 'decimal' as const,
     disabled,
+    'aria-label': ariaLabel,
+    'aria-invalid': ariaInvalid,
     value: focused ? draft : formattedValue,
     onFocus: () => {
       setFocused(true);

@@ -12,6 +12,7 @@ import {
 import type { ProductKind } from '../domain/types';
 import { Button } from './ui/Button';
 import { DropdownMenu, DropdownMenuItem } from './ui/DropdownMenu';
+import { SaveStatusIndicator } from './SaveStatusIndicator';
 
 export type TopBarStatus = {
   text: string;
@@ -31,6 +32,7 @@ type Props = {
   onExportPng: () => void;
   isExporting?: boolean;
   statusMessage?: TopBarStatus;
+  isDirty?: boolean;
 };
 
 export const TopBar = ({
@@ -46,6 +48,7 @@ export const TopBar = ({
   onExportPng,
   isExporting = false,
   statusMessage,
+  isDirty = false,
 }: Props) => {
   const projectTitle = projectName.trim() || 'Название проекта';
 
@@ -65,8 +68,10 @@ export const TopBar = ({
           onClick={() => onProductKind('aluminum')}
           disabled={isExporting}
           aria-pressed={productKind === 'aluminum'}
+          title="Алюминиевый ковёр"
         >
-          Алюминиевый ковёр
+          <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Алюминиевый ковёр</span>
+          <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Алюм.</span>
         </button>
         <button
           type="button"
@@ -74,8 +79,10 @@ export const TopBar = ({
           onClick={() => onProductKind('optimaPro')}
           disabled={isExporting}
           aria-pressed={productKind === 'optimaPro'}
+          title="Модульный ковёр Optima Pro"
         >
-          Модульный ковёр Optima Pro
+          <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Модульный ковёр Optima Pro</span>
+          <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Optima</span>
         </button>
       </div>
 
@@ -88,6 +95,8 @@ export const TopBar = ({
         placeholder="Название проекта"
         title={projectTitle}
       />
+
+      <SaveStatusIndicator isDirty={isDirty} />
 
       {statusMessage && (
         <p className={`topbar__message topbar__message--${statusMessage.tone ?? 'success'}`} role="status">

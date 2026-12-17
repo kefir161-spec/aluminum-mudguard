@@ -7,14 +7,11 @@ import {
   deriveProductName,
   ESKD_DOCUMENT_TITLE,
   ESKD_ORG_NAME,
-  formatScaleLabel,
   LINE_THICK_PX,
   LINE_THIN_PX,
   mm,
   SHEET_HEIGHT_PX,
-  SHEET_PX_PER_MM,
   SHEET_WIDTH_PX,
-  snapStandardScale,
 } from '../domain/eskd';
 import { ProfileTextureDefs } from './ProfileTextureDefs';
 import { ProfileStripGraphics } from './ProfileStripGraphics';
@@ -44,9 +41,17 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
   const cableCount = cableLayout?.count ?? 0;
   const hasCableAnnotation = Boolean(cableLayout && cableLayout.spacingsMm.length > 0);
 
+  const isPit = config.dimensionSource === 'pit';
+  const pitRemainder = Math.round(calculation.remainderMm * 10) / 10;
+  const sizeInfoLines =
+    (isPit ? 3 + (pitRemainder !== 0 ? 1 : 0) : 1) +
+    (calculation.kantEnabled ? 1 : 0) +
+    1;
+
   const layout = computeSheetLayout({
     hasCableAnnotation,
     hasKantSizeLine: calculation.kantEnabled,
+    sizeInfoLines: sizeInfoLines + 1,
   });
 
   // Полотно максимально заполняет отведённую область (без уменьшения до стандартного масштаба).
@@ -72,9 +77,10 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
 
   const layoutComplete = !calculation.isUnderfilled;
   const drawingWarnings = getScraperEdgeWarnings(config.strips, layoutComplete);
-
-  const naturalRatio = matLayout.scale / SHEET_PX_PER_MM;
-  const scaleLabel = formatScaleLabel(snapStandardScale(naturalRatio));
+  /** Только пустое полотно — не готовый документ. Остаток/расхождение уже в блоке размеров. */
+  const isDraft = config.strips.length === 0;
+  /** Численный масштаб на листе условный: геометрия подогнана contain, не ГОСТ-печать 1:N. */
+  const scaleLabel = 'Усл.';
   const designation = deriveDesignation(config);
   const productName = deriveProductName(config);
   const outerRight = matLayout.outerX + matLayout.outerWidthPx;
@@ -217,6 +223,18 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
           width={layout.rightColW}
           year={new Date(config.updatedAt).getFullYear()}
         />
+
+        {isDraft && (
+          <text
+            x={layout.sizeInfoX}
+            y={layout.sizeInfoY - mm(4)}
+            className="eskd-text"
+            style={{ fontSize: 14, fontWeight: 700 }}
+            textAnchor="end"
+          >
+            Черновик — не для согласования
+          </text>
+        )}
 
         <DrawingSizeInfo
           x={layout.sizeInfoX}

@@ -2,7 +2,7 @@ import { mm, TITLE_BLOCK_MM } from '../domain/eskd';
 import { APPROVAL_BLOCK_HEIGHT_MM } from './ApprovalBlock';
 import { COMMENT_GAP_MM } from './drawingCommentLayout';
 import { getFrameBounds } from './drawingFrameGeometry';
-import { SPEC_TABLE_WIDTH_MM } from './DrawingSpecTable';
+import { SPEC_TABLE_WIDTH_MM } from './SheetSpecTable';
 
 export type SheetLayout = {
   matX: number;
@@ -29,6 +29,8 @@ export type SheetLayout = {
 type LayoutInput = {
   hasCableAnnotation: boolean;
   hasKantSizeLine?: boolean;
+  /** Число строк блока размеров (замер/цель/раскладка/кант/кол-во). */
+  sizeInfoLines?: number;
 };
 
 /** Отступ правой колонки от рамки, чтобы её блоки не сливались с линией рамки. */
@@ -43,7 +45,11 @@ const LENGTH_DIM_ZONE_H_MM = 12;
  * Компоновка листа: крупное полотно слева, выноски и размеры справа от него,
  * блок «Согласовано», размеры ковра и комплектация — в правой колонке.
  */
-export const computeSheetLayout = ({ hasCableAnnotation, hasKantSizeLine = false }: LayoutInput): SheetLayout => {
+export const computeSheetLayout = ({
+  hasCableAnnotation,
+  hasKantSizeLine = false,
+  sizeInfoLines,
+}: LayoutInput): SheetLayout => {
   const frame = getFrameBounds();
 
   const titleBlockX = frame.right - mm(TITLE_BLOCK_MM.width);
@@ -58,9 +64,12 @@ export const computeSheetLayout = ({ hasCableAnnotation, hasKantSizeLine = false
   /** Текст выровнен по правому краю колонки — общему для блока согласования и таблицы. */
   const sizeInfoX = rightColX + rightColW;
   const sizeInfoY = approvalY + mm(APPROVAL_BLOCK_HEIGHT_MM) + mm(4);
+  const resolvedSizeLines =
+    sizeInfoLines ?? (hasKantSizeLine ? 3 : 2);
+  const sizeBlockH = Math.max(16, resolvedSizeLines * 6 + 4);
 
   const specX = rightColX;
-  const specY = sizeInfoY + mm(hasKantSizeLine ? 24 : 16);
+  const specY = sizeInfoY + mm(sizeBlockH);
 
   const mainTop = frame.top + mm(2);
   const mainBottom = titleBlockY - mm(2);

@@ -45,6 +45,8 @@ export type OptimaProConfig = {
   /** Стандартная или «ромбом» (соседние модули ±90°). */
   moduleLayout: OptimaModuleLayout;
   carpetCount: number;
+  /** Слот сравнения A/B в списке проектов (локально). */
+  compareVariant?: 'A' | 'B';
   createdAt: string;
   updatedAt: string;
 };

@@ -4,6 +4,7 @@ import type { DimensionSource } from './types';
  * Единая терминология во всём приложении (конструктор, вид сверху, чертёж):
  * - Ширина — горизонталь, направление вдоль профиля (orderLengthMm / totalLengthMm);
  * - Длина — вертикаль, габарит полотна по планкам (orderWidthMm / totalWidthMm).
+ * Порядок в подписях всегда «ширина × длина».
  */
 export const carpetWidthLabel = (source: DimensionSource): string =>
   source === 'pit' ? 'Ширина приямка, мм' : 'Ширина ковра, мм';
@@ -24,9 +25,9 @@ export const formatDrawingSizePair = (widthMm: number, lengthMm: number): string
 export const formatCompactDrawingSizePair = (widthMm: number, lengthMm: number): string =>
   `${Math.round(widthMm)}×${Math.round(lengthMm)} мм`;
 
-/** Размер ковра для чертежа: длина×ширина (вертикаль×горизонталь), как на эталоне. */
-export const formatMatSizePair = (lengthMm: number, widthMm: number): string =>
-  `${Math.round(lengthMm)}х${Math.round(widthMm)} мм`;
+/** Размер: ширина×длина (горизонталь×вертикаль). */
+export const formatMatSizePair = (widthMm: number, lengthMm: number): string =>
+  `${Math.round(widthMm)}х${Math.round(lengthMm)} мм`;
 
 export const formatPitSubtitle = (widthMm: number, lengthMm: number): string =>
   `приямок ${Math.round(widthMm)}×${Math.round(lengthMm)} мм`;
