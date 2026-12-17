@@ -113,7 +113,7 @@ function AppContent() {
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
   const [isManagerBonusOpen, setIsManagerBonusOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<ProfileGrade>('standard');
-  const [lastSavedUpdatedAt, setLastSavedUpdatedAt] = useState(config.updatedAt);
+  const [lastSavedUpdatedAt, setLastSavedUpdatedAt] = useState<string | undefined>(config.updatedAt);
   const wasManagerBonusEligibleRef = useRef(false);
 
   const isDirty = config.updatedAt !== lastSavedUpdatedAt;
