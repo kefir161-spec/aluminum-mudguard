@@ -28,3 +28,6 @@ export const PRESET_GROUP_LABEL: Record<LayoutPresetGroup, string> = {
   pair: 'Два материала',
   triple: 'Три материала',
 };
+
+export const getLayoutPreset = (presetId: string): CatalogLayoutPreset =>
+  layoutPresets.find((preset) => preset.id === presetId) ?? layoutPresets[0];

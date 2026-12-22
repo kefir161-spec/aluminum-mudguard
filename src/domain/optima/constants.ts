@@ -2,7 +2,6 @@ import type { OptimaColorDef, OptimaColorId } from './types';
 
 export const OPTIMA_MODULE_MM = 150;
 export const OPTIMA_KANT_WIDTH_MM = 75;
-export const OPTIMA_CORNER_MM = 75;
 export const OPTIMA_THICKNESS_MM = 22;
 
 export const OPTIMA_MODULE_WEIGHT_KG = 0.1224;

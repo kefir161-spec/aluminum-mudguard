@@ -10,7 +10,7 @@ import {
 import { kantCounts, modulesToOverallMm } from './geometry';
 import { countModulesByColor } from './paint';
 import { resolveOptimaDiscount } from './discount';
-import { findKitPreset, isUniformKitConfig, matchOptimaPreset } from './presets';
+import { findKitPreset, isUniformKitConfig } from './presets';
 import type { OptimaBomLine, OptimaCalculation, OptimaProConfig } from './types';
 
 const MM2_TO_M2 = 1_000_000;
@@ -41,10 +41,8 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
     (edges.kant1 + edges.kant2) * OPTIMA_KANT_WEIGHT_KG +
     edges.corners * OPTIMA_CORNER_WEIGHT_KG;
 
-  const matchedPreset = matchOptimaPreset(config.cols, config.rows, config.hasKant);
   const kit = findKitPreset(config.cols, config.rows);
-  const usingKitPrice = isUniformKitConfig(config) && Boolean(kit);
-  const kitUnitPrice = usingKitPrice && kit ? kit.kitPriceByColor[config.baseColor] : undefined;
+  const kitUnitPrice = kit && isUniformKitConfig(config) ? kit.kitPriceByColor[config.baseColor] : undefined;
 
   const assembledUnit = modulesPrice + kantPrice + cornerPrice;
   const unitTotalPrice = kitUnitPrice ?? assembledUnit;
@@ -53,7 +51,7 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
 
   const lines: OptimaBomLine[] = [];
 
-  if (usingKitPrice && kit && kitUnitPrice !== undefined) {
+  if (kit && kitUnitPrice !== undefined) {
     lines.push({
       id: `kit-${kit.id}`,
       name: `Коврик Optima Pro ${kit.name} (${OPTIMA_COLORS[config.baseColor].ral})`,
@@ -61,7 +59,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
       qty: carpetCount,
       unitPrice: kitUnitPrice,
       price: kitUnitPrice * carpetCount,
-      colorId: config.baseColor,
     });
   } else {
     for (const row of modulesByColor) {
@@ -73,7 +70,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
         qty: row.areaM2 * carpetCount,
         unitPrice: color.pricePerM2,
         price: row.price * carpetCount,
-        colorId: row.colorId,
       });
     }
     if (edges.kant1 > 0) {
@@ -85,7 +81,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
         qty: edges.kant1 * carpetCount,
         unitPrice: color.kantPrice,
         price: edges.kant1 * color.kantPrice * carpetCount,
-        colorId: config.kantColor,
       });
       lines.push({
         id: 'kant2',
@@ -94,7 +89,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
         qty: edges.kant2 * carpetCount,
         unitPrice: color.kantPrice,
         price: edges.kant2 * color.kantPrice * carpetCount,
-        colorId: config.kantColor,
       });
       lines.push({
         id: 'corner',
@@ -103,7 +97,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
         qty: edges.corners * carpetCount,
         unitPrice: color.cornerPrice,
         price: edges.corners * color.cornerPrice * carpetCount,
-        colorId: config.kantColor,
       });
     }
   }
@@ -112,8 +105,6 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
     cols: config.cols,
     rows: config.rows,
     hasKant: config.hasKant,
-    fieldWidthMm: sizes.fieldWidthMm,
-    fieldLengthMm: sizes.fieldLengthMm,
     overallWidthMm: sizes.widthMm,
     overallLengthMm: sizes.lengthMm,
     moduleCount,
@@ -124,18 +115,12 @@ export const calculateOptima = (config: OptimaProConfig): OptimaCalculation => {
     weightKg: weightKg * carpetCount,
     carpetCount,
     modulesByColor,
-    kantPrice: kantPrice * carpetCount,
-    cornerPrice: cornerPrice * carpetCount,
-    modulesPrice: modulesPrice * carpetCount,
-    unitTotalPrice,
     subtotalPrice: discount.subtotalPrice,
     discountPercent: discount.discountPercent,
     discountAmount: discount.discountAmount,
     totalPrice: discount.totalPrice,
     managerBonusEligible: discount.managerBonusEligible,
-    matchedPreset,
-    kitUnitPrice,
-    usingKitPrice,
+    usingKitPrice: kitUnitPrice !== undefined,
     lines,
   };
 };

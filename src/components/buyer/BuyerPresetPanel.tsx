@@ -1,5 +1,5 @@
 import { Check, ChevronDown } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { layoutPresets, PRESET_GROUP_LABEL, type LayoutPresetGroup } from '../../domain/presets';
 import { BuyerPatternPreview } from './BuyerPatternPreview';
 import { Button } from '../ui/Button';
@@ -22,9 +22,12 @@ export const BuyerPresetPanel = ({ selectedPatternKey, onApply, onReset }: Props
   const selectedGroup = selected?.group;
   const [openGroup, setOpenGroup] = useState<LayoutPresetGroup | null>(selectedGroup ?? 'pair');
 
-  useEffect(() => {
+  // Выбор может смениться и вне панели (Ctrl+Z) — тогда раскрываем его группу.
+  const [shownGroup, setShownGroup] = useState(selectedGroup);
+  if (selectedGroup !== shownGroup) {
+    setShownGroup(selectedGroup);
     if (selectedGroup) setOpenGroup(selectedGroup);
-  }, [selectedGroup]);
+  }
 
   return (
     <Panel className="buyer-preset-panel">

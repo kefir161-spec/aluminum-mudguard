@@ -2,7 +2,6 @@ export type ExportImageOptions = {
   width?: number;
   height?: number;
   pixelRatio?: number;
-  skipFonts?: boolean;
 };
 
 export const savePngFromBlob = (blob: Blob, fileName: string): void => {

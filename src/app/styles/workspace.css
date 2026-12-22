@@ -1,0 +1,161 @@
+/* Workspace layout */
+.app-workspace {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--left-panel-width) minmax(0, 1fr) var(--right-panel-width);
+  gap: var(--space-3);
+  padding: var(--space-3);
+  min-height: 0;
+  overflow: hidden;
+  align-items: stretch;
+}
+
+.left-panel,
+.right-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
+.left-panel > *,
+.right-panel > * {
+  flex-shrink: 0;
+}
+
+.left-panel-toggle {
+  display: none;
+}
+
+.center-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.right-panel__calc {
+  position: sticky;
+  bottom: 0;
+}
+
+/* View tabs */
+.view-tabs {
+  position: relative;
+  display: inline-flex;
+  align-self: flex-start;
+  gap: 2px;
+  padding: 3px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.view-tabs__indicator {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  background: var(--surface);
+  border-radius: calc(var(--radius-md) - 2px);
+  box-shadow: var(--shadow-xs);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: 0;
+  pointer-events: none;
+}
+
+.view-tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: none;
+  border-radius: calc(var(--radius-md) - 2px);
+  background: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-family: inherit;
+  transition: color var(--transition-fast);
+  white-space: nowrap;
+}
+
+.view-tab:hover:not(.view-tab--active) {
+  color: var(--text-primary);
+}
+
+.view-tab--active {
+  color: var(--text-primary);
+  font-weight: 650;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-tabs__indicator {
+    transition: none;
+  }
+
+  .canvas-area {
+    animation: none;
+  }
+}
+
+/* Canvas area */
+.canvas-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--canvas-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-2);
+  overflow: auto;
+  animation: tab-fade-in 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Optima: ковёр всегда вписывается в холст, без прокрутки */
+.canvas-area:has(.optima-constructor) {
+  overflow: hidden;
+}
+
+.app-root--buyer .canvas-area:not(.canvas-area--drawing) {
+  overflow: hidden;
+}
+
+@keyframes tab-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.canvas-area--drawing {
+  background: #e8ebf0;
+  padding: var(--space-4);
+}
+
+.drawing-desk {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  width: 100%;
+}
+
+.drawing-desk .drawing-sheet {
+  background: #fff;
+  box-shadow: var(--shadow-sm);
+  border-radius: 2px;
+  max-width: 100%;
+}

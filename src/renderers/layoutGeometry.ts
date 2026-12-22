@@ -11,13 +11,10 @@ export type LayoutRect = {
   height: number;
   kind: 'strip' | 'gap';
   stripId?: string;
-  gapMm?: number;
 };
 
 export type LayoutGeometry = {
   rects: LayoutRect[];
-  layoutWidthMm: number;
-  effectiveWidthMm: number;
   layoutHeightPx: number;
   matX: number;
   matY: number;
@@ -38,8 +35,6 @@ export type LayoutGeometry = {
 };
 
 export type LayoutBuildOptions = {
-  /** contain — вписать в область; fillWidth — заполнить по длине (горизонтали) */
-  fit?: 'contain' | 'fillWidth';
   align?: 'start' | 'center';
   /** Доля доступной области, занимаемая полотном (1 = максимум). */
   sizeFactor?: number;
@@ -57,13 +52,12 @@ export const buildLayoutGeometry = (
   originY: number,
   options: LayoutBuildOptions = {},
 ): LayoutGeometry => {
-  const { fit = 'contain', align = 'center', sizeFactor = 1 } = options;
+  const { align = 'center', sizeFactor = 1 } = options;
   const boundedSizeFactor = Math.max(0.1, Math.min(sizeFactor, 1));
   const orderTarget = getOrderTargetDimensions(config);
   const fitToOrder = shouldFitSpacers(orderTarget.totalWidthMm, config.fitToOrderSize);
   const resolved = resolveLayoutDimensions(
     config.strips,
-    orderTarget.totalWidthMm,
     orderTarget.totalWidthMm,
     fitToOrder,
   );
@@ -87,19 +81,9 @@ export const buildLayoutGeometry = (
   const drawableWidth = viewportWidth * boundedSizeFactor;
   const drawableHeight = viewportHeight * boundedSizeFactor;
 
-  let scale =
-    fit === 'fillWidth'
-      ? drawableWidth / overallLengthMm
-      : Math.min(drawableWidth / overallLengthMm, drawableHeight / overallWidthMm);
-
-  let outerWidthPx = overallLengthMm * scale;
-  let outerHeightPx = overallWidthMm * scale;
-
-  if (fit === 'fillWidth' && outerHeightPx > drawableHeight) {
-    scale = drawableHeight / overallWidthMm;
-    outerWidthPx = overallLengthMm * scale;
-    outerHeightPx = overallWidthMm * scale;
-  }
+  const scale = Math.min(drawableWidth / overallLengthMm, drawableHeight / overallWidthMm);
+  const outerWidthPx = overallLengthMm * scale;
+  const outerHeightPx = overallWidthMm * scale;
 
   const outerX = align === 'start' ? originX : originX + (viewportWidth - outerWidthPx) / 2;
   const outerY = align === 'start' ? originY : originY + (viewportHeight - outerHeightPx) / 2;
@@ -117,9 +101,8 @@ export const buildLayoutGeometry = (
     y += height;
 
     if (index < config.strips.length - 1) {
-      const gapMm = resolved.gapSizesMm[index] ?? 0;
-      const gapHeight = gapMm * scale;
-      rects.push({ x: matX, y, width: matWidthPx, height: gapHeight, kind: 'gap', gapMm });
+      const gapHeight = resolved.gapSizesMm[index] * scale;
+      rects.push({ x: matX, y, width: matWidthPx, height: gapHeight, kind: 'gap' });
       y += gapHeight;
     }
   });
@@ -128,8 +111,6 @@ export const buildLayoutGeometry = (
 
   return {
     rects,
-    layoutWidthMm: resolved.nominalWidthMm,
-    effectiveWidthMm: resolved.effectiveWidthMm,
     layoutHeightPx,
     matX,
     matY,

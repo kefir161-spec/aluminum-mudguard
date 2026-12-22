@@ -13,7 +13,6 @@ import {
   SHEET_HEIGHT_PX,
   SHEET_WIDTH_PX,
 } from '../domain/eskd';
-import { ProfileTextureDefs } from './ProfileTextureDefs';
 import { ProfileStripGraphics } from './ProfileStripGraphics';
 import { buildLayoutGeometry, cablePositionsAlongLength } from './layoutGeometry';
 import { KantFrameGraphics } from './KantFrameGraphics';
@@ -57,7 +56,6 @@ export const DrawingSheet = ({ config, calculation, forExport = false, hideFitNo
 
   // Полотно максимально заполняет отведённую область (без уменьшения до стандартного масштаба).
   const matLayout = buildLayoutGeometry(config, layout.matW, layout.matH, layout.matX, layout.matY, {
-    fit: 'contain',
     align: 'center',
     sizeFactor: 0.98,
   });
@@ -112,8 +110,6 @@ export const DrawingSheet = ({ config, calculation, forExport = false, hideFitNo
         preserveAspectRatio="xMidYMid meet"
         className="drawing-sheet-svg"
       >
-        <ProfileTextureDefs widthScale={matLayout.scale} lengthPxPerMm={lengthPxPerMm} idPrefix="drawing" />
-
         <DrawingFrame />
 
         <rect

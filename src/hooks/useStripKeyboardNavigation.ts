@@ -1,16 +1,8 @@
 import { useEffect } from 'react';
 import type { Strip } from '../domain/types';
+import { isModalOpen, isTypingTarget } from './keyboardTargets';
 
-const isTypingTarget = (target: EventTarget | null): boolean => {
-  if (!(target instanceof HTMLElement)) return false;
-  const tag = target.tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  return target.isContentEditable;
-};
-
-const isModalOpen = (): boolean => document.querySelector('[aria-modal="true"]') !== null;
-
-export const resolveAdjacentStripId = (
+const resolveAdjacentStripId = (
   strips: Strip[],
   selectedStripId: string | undefined,
   direction: 'up' | 'down',
@@ -37,18 +29,14 @@ type Options = {
   strips: Strip[];
   selectedStripId?: string;
   onSelect: (stripId: string) => void;
-  enabled?: boolean;
 };
 
 export const useStripKeyboardNavigation = ({
   strips,
   selectedStripId,
   onSelect,
-  enabled = true,
 }: Options) => {
   useEffect(() => {
-    if (!enabled) return undefined;
-
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
       if (isTypingTarget(event.target)) return;
@@ -64,5 +52,5 @@ export const useStripKeyboardNavigation = ({
 
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [enabled, onSelect, selectedStripId, strips]);
+  }, [onSelect, selectedStripId, strips]);
 };

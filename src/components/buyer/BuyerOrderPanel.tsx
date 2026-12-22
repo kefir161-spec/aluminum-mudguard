@@ -33,7 +33,7 @@ type Props = (AluminumProps | OptimaProps) & {
 
 const money = (value: number) => `${formatMoney(value)} ₽`;
 
-export const BUYER_QUOTE_ACTION = 'Оставить контакты';
+const BUYER_QUOTE_ACTION = 'Оставить контакты';
 
 export const BuyerOrderPanel = (props: Props) => {
   const count = props.kind === 'optima' ? props.config.carpetCount : (props.config.carpetCount ?? 1);

@@ -1,17 +1,8 @@
-import {
-  CABLE_EDGE_OFFSET_MAX_MM,
-  CABLE_EDGE_OFFSET_MIN_MM,
-  CABLE_SPACING_MAX_MM,
-  CABLE_SPACING_MIN_MM,
-  MAX_CABLES,
-  MAX_CARPET_LENGTH_MM,
-  MAX_CARPET_WIDTH_MM,
-  MIN_ORDER_DIMENSION_MM,
-} from './constants';
+import { CABLE_SPACING_MAX_MM, CABLE_SPACING_MIN_MM, MAX_CABLES, MAX_CARPET_LENGTH_MM, MAX_CARPET_WIDTH_MM, MIN_ORDER_DIMENSION_MM } from './constants';
 
-export const MIN_STRIP_WIDTH_MM = 8;
+const MIN_STRIP_WIDTH_MM = 8;
 
-export const clampMm = (value: number, min = MIN_STRIP_WIDTH_MM, max = 50_000): number => {
+const clampMm = (value: number, min: number, max: number): number => {
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, value));
 };
@@ -28,9 +19,6 @@ export const clampIntegerMm = (value: number, min: number, max: number): number 
   if (!Number.isFinite(value)) return min;
   return Math.min(max, Math.max(min, Math.round(value)));
 };
-
-export const clampCableEdgeOffset = (value: number): number =>
-  clampIntegerMm(value, CABLE_EDGE_OFFSET_MIN_MM, CABLE_EDGE_OFFSET_MAX_MM);
 
 export const clampCableCount = (value: number): number => clampIntegerMm(value, 1, MAX_CABLES);
 

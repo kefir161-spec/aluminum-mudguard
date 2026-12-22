@@ -29,7 +29,7 @@ export type ManualCableOption = {
 };
 
 /** Чем меньше — тем «красивее» число для чертежа. */
-export const spacingNiceness = (value: number): number => {
+const spacingNiceness = (value: number): number => {
   if (value % 10 === 0) return 0;
   if (value % 5 === 0) return 3;
   const tail = value % 10;
@@ -129,7 +129,7 @@ export const computeCableLayout = (lengthMm: number): CableLayout | null => {
 };
 
 /** Все допустимые ручные комбинации для длины ковра. */
-export const listManualCableOptions = (lengthMm: number): ManualCableOption[] => {
+const listManualCableOptions = (lengthMm: number): ManualCableOption[] => {
   if (lengthMm <= 0) return [];
 
   const options: ManualCableOption[] = [];
@@ -172,7 +172,7 @@ export const getValidSpacingsForManualCount = (lengthMm: number, count: number):
     .sort((a, b) => b - a);
 
 /** Лучший шаг для выбранного числа тросов (предпочтение «красивым» и более крупным значениям). */
-export const pickBestManualSpacing = (
+const pickBestManualSpacing = (
   lengthMm: number,
   count: number,
   preferredSpacing?: number,

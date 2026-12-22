@@ -1,7 +1,7 @@
+import type { ProductKind } from './types';
+
 export const PLANK_WIDTH_MM = 28.2;
-export const PLANK_HEIGHT_MM = 13;
 export const SCRAPER_WIDTH_MM = 3;
-export const SCRAPER_HEIGHT_MM = 19.1;
 /** Номинальный зазор демпфер-проставки между ламелями, мм. */
 export const MODULE_GAP_MM = 5;
 /** Ход одной проставки при подгоне, мм. */
@@ -29,3 +29,8 @@ export const MIN_ORDER_DIMENSION_MM = 100;
 export const MAX_CARPET_WIDTH_MM = 3000;
 /** Практический верхний предел длины ковра (по планкам), мм. */
 export const MAX_CARPET_LENGTH_MM = 50_000;
+
+export const DEFAULT_PROJECT_NAME: Record<ProductKind, string> = {
+  aluminum: 'Новый проект',
+  optimaPro: 'Новый проект Optima Pro',
+};

@@ -34,7 +34,7 @@ describe('optima calculate', () => {
     expect(calc.overallWidthMm).toBe(900);
     expect(calc.overallLengthMm).toBe(600);
     expect(calc.usingKitPrice).toBe(true);
-    expect(calc.kitUnitPrice).toBe(2215);
+    expect(calc.totalPrice).toBe(2215);
   });
 
   it('микс цветов считает по факту, без kit-цены', () => {

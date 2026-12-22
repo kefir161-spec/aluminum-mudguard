@@ -1,0 +1,12 @@
+/* Порядок важен: поздние файлы переопределяют ранние. */
+@import './base.css';
+@import './top-bar.css';
+@import './workspace.css';
+@import './panels.css';
+@import './projects.css';
+@import './constructor.css';
+@import './drawing.css';
+@import './responsive.css';
+@import './optima.css';
+@import './buyer.css';
+@import '../../components/ui/ui.css';

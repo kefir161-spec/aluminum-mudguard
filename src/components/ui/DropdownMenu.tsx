@@ -16,11 +16,10 @@ const DropdownContext = createContext<() => void>(() => undefined);
 type Props = {
   trigger: ReactNode;
   children: ReactNode;
-  align?: 'left' | 'right';
 };
 
-export const DropdownMenu = ({ trigger, children, align = 'right' }: Props) => {
-  const { state, isMounted, isOpen, surfaceState, close, toggle } = useDisclosure({ duration: 'dropdown' });
+export const DropdownMenu = ({ trigger, children }: Props) => {
+  const { state, isMounted, isOpen, surfaceState, close, toggle } = useDisclosure('dropdown');
   const containerRef = useRef<HTMLDivElement>(null);
   const shouldReturnFocusRef = useRef(false);
   const menuId = useId();
@@ -94,9 +93,8 @@ export const DropdownMenu = ({ trigger, children, align = 'right' }: Props) => {
         {isMounted && (
           <div
             id={menuId}
-            className={`ui-dropdown__menu ui-dropdown__menu--${align}`}
+            className="ui-dropdown__menu"
             data-state={surfaceState}
-            style={align === 'left' ? { left: 0, right: 'auto' } : undefined}
             role="menu"
           >
             {children}

@@ -1,0 +1,248 @@
+/* Constructor */
+.constructor-view-root {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.constructor-view-placeholder {
+  flex: 1;
+  min-height: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.constructor-fullscreen-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 960;
+  pointer-events: none;
+  background: var(--app-bg);
+  opacity: 0;
+  transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.constructor-fullscreen-backdrop--visible {
+  opacity: 1;
+}
+
+.constructor-view {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+}
+
+.constructor-view--overlay {
+  position: fixed;
+  z-index: 961;
+  inset: 0;
+  flex: none;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  box-sizing: border-box;
+  overflow: hidden;
+  background: var(--canvas-bg);
+}
+
+.constructor-view--fullscreen {
+  transform: none;
+}
+
+.constructor-view--animating {
+  will-change: transform;
+}
+
+.constructor-canvas {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  width: 100%;
+}
+
+.constructor-canvas--stacked {
+  flex-direction: column;
+  gap: 8px;
+}
+
+.constructor-canvas__stage {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  width: 100%;
+}
+
+.constructor-empty-guide {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: min(390px, calc(100% - 40px));
+  max-width: calc(100% - 24px);
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: rgba(255, 255, 255, 0.96);
+  text-align: center;
+  pointer-events: auto;
+}
+
+.constructor-empty-guide h2 {
+  margin: 0 0 6px;
+  font-size: 17px;
+  line-height: 1.25;
+  color: var(--text-primary);
+}
+
+.constructor-empty-guide p {
+  margin: 0 auto 14px;
+  max-width: 38ch;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.help-guide {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  color: var(--text-primary);
+}
+
+.help-guide__lead {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.help-guide__steps {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-guide__steps li {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 10px;
+  align-items: start;
+}
+
+.help-guide__steps svg {
+  margin-top: 1px;
+  color: var(--accent);
+}
+
+.help-guide__steps strong,
+.help-guide__section h3 {
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.help-guide__steps p,
+.help-guide__section p {
+  margin: 4px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.help-guide__section {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.help-guide__section h3 {
+  margin: 0;
+}
+
+.help-guide__issues {
+  margin: 10px 0 0;
+}
+
+.help-guide__issues > div {
+  padding: 11px 0;
+  border-top: 1px solid var(--border);
+}
+
+.help-guide__issues > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.help-guide__issues dt {
+  font-size: 13px;
+  line-height: 1.4;
+  font-weight: 650;
+  color: var(--warning);
+}
+
+.help-guide__issues dd {
+  margin: 3px 0 0;
+  color: var(--text-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.constructor-toolbar {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.constructor-toolbar > * {
+  pointer-events: auto;
+}
+
+.constructor-toolbar--floating {
+  top: max(8px, env(safe-area-inset-top, 0px));
+  right: max(8px, env(safe-area-inset-right, 0px));
+}
+
+.constructor-fullscreen-btn {
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+}
+
+.constructor-esc-hint {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: var(--radius-sm);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-xs);
+  pointer-events: none;
+  user-select: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .constructor-view,
+  .constructor-view--animating,
+  .constructor-fullscreen-backdrop {
+    animation: none !important;
+    transition: none !important;
+  }
+}

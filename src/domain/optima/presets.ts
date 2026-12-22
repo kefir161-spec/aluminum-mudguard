@@ -41,34 +41,21 @@ export const OPTIMA_KIT_PRESETS: OptimaKitPreset[] = [
   },
 ];
 
-export const matchOptimaPreset = (
-  cols: number,
-  rows: number,
-  hasKant: boolean,
-): OptimaPresetId => {
-  if (!hasKant) return 'custom';
-  const hit = OPTIMA_KIT_PRESETS.find(
-    (preset) =>
-      (preset.cols === cols && preset.rows === rows) ||
-      (preset.cols === rows && preset.rows === cols),
-  );
-  return hit?.id ?? 'custom';
-};
-
-/** Готовый SKU: кант вкл, один цвет на всё, без перекраски ячеек. */
-export const isUniformKitConfig = (config: OptimaProConfig): boolean => {
-  if (!config.hasKant) return false;
-  if (Object.keys(config.moduleColors).length > 0) return false;
-  if (config.kantColor !== config.baseColor) return false;
-  return matchOptimaPreset(config.cols, config.rows, true) !== 'custom';
-};
-
+/** Комплект по размеру; ориентация не важна. */
 export const findKitPreset = (cols: number, rows: number) =>
   OPTIMA_KIT_PRESETS.find(
     (preset) =>
       (preset.cols === cols && preset.rows === rows) ||
       (preset.cols === rows && preset.rows === cols),
   );
+
+/** Готовый SKU: кант вкл, один цвет на всё, без перекраски ячеек. */
+export const isUniformKitConfig = (config: OptimaProConfig): boolean => {
+  if (!config.hasKant) return false;
+  if (Object.keys(config.moduleColors).length > 0) return false;
+  if (config.kantColor !== config.baseColor) return false;
+  return findKitPreset(config.cols, config.rows) !== undefined;
+};
 
 /** Название размера для сводки: пресет или ручной габарит. */
 export const optimaSizeSummaryName = (cols: number, rows: number): string =>

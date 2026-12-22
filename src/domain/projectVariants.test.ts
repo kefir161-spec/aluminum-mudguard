@@ -15,7 +15,6 @@ const sampleAluminum = (): ProductConfig => ({
   totalWidthMm: 1000,
   totalLengthMm: 1500,
   dimensionSource: 'carpet',
-  defaultStripWidthMm: 22,
   strips: [{ id: 's1', type: 'rubber', widthMm: 22 }],
   createdAt: '2026-01-01T00:00:00.000Z',
   updatedAt: '2026-01-01T00:00:00.000Z',

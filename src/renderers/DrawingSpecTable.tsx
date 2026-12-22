@@ -1,8 +1,6 @@
 import type { CalculationResult } from '../domain/types';
 import { buildDrawingFitLine, buildSpecRows } from './drawingSpecTableData';
-import { SheetSpecTable, SPEC_TABLE_WIDTH_MM } from './SheetSpecTable';
-
-export { SPEC_TABLE_WIDTH_MM };
+import { SheetSpecTable } from './SheetSpecTable';
 
 type Props = {
   x: number;

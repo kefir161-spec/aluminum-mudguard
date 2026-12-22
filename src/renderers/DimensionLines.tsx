@@ -131,9 +131,6 @@ type CableAnnotationProps = {
   className?: string;
 };
 
-const mmToY = (mm: number, totalLengthMm: number, viewTop: number, viewHeight: number): number =>
-  viewTop + (mm / totalLengthMm) * viewHeight;
-
 const mmToX = (mm: number, totalLengthMm: number, viewLeft: number, viewWidth: number): number =>
   viewLeft + (mm / totalLengthMm) * viewWidth;
 
@@ -171,60 +168,8 @@ const buildCableChainSegments = (
   return segments;
 };
 
-type VerticalChainProps = {
-  x: number;
-  objectX: number;
-  totalLengthMm: number;
-  viewTop: number;
-  viewHeight: number;
-  segments: ChainSegment[];
-  className?: string;
-};
-
-/** Цепочка вертикальных размеров на всю высоту — одна колонка, сегменты не перекрываются по Y. */
-export const VerticalDimensionChain = ({
-  x,
-  objectX,
-  totalLengthMm,
-  viewTop,
-  viewHeight,
-  segments,
-  className = 'dim-annotation',
-}: VerticalChainProps) => (
-  <g className={className}>
-    {segments.map((segment, index) => {
-      const anchorY1 = mmToY(segment.startMm, totalLengthMm, viewTop, viewHeight);
-      const anchorY2 = mmToY(segment.endMm, totalLengthMm, viewTop, viewHeight);
-      if (Math.abs(anchorY2 - anchorY1) < 2) return null;
-
-      const dimX = x;
-      const spanPx = Math.abs(anchorY2 - anchorY1);
-      const compact = spanPx < MIN_SEGMENT_PX;
-      const center = (anchorY1 + anchorY2) / 2;
-      const dimY1 = compact ? center - MIN_SEGMENT_PX / 2 : anchorY1;
-      const dimY2 = compact ? center + MIN_SEGMENT_PX / 2 : anchorY2;
-
-      return (
-        <VerticalDimension
-          key={`${segment.label}-${segment.startMm}-${index}`}
-          x={dimX}
-          y1={dimY1}
-          y2={dimY2}
-          anchorY1={anchorY1}
-          anchorY2={anchorY2}
-          objectX1={objectX}
-          objectX2={objectX}
-          label={segment.label}
-          labelOffset={-6}
-          horizontalLabel={compact}
-        />
-      );
-    })}
-  </g>
-);
-
 /** Цепочка горизонтальных размеров вдоль длины ковра. */
-export const HorizontalDimensionChain = ({
+const HorizontalDimensionChain = ({
   y,
   objectY,
   totalLengthMm,

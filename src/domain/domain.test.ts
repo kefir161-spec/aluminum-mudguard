@@ -16,8 +16,9 @@ import { resolveLayoutDimensions } from './gapFit';
 import { formatWidthGapWarning } from './layoutGap';
 import { calculateConfig } from './calculations';
 import { formatCarpetCountNoun, formatCarpetCountSuffix } from './carpetCount';
-import { getModuleUnitPrice, pricingConfig } from './pricing';
+import { MODULE_PRICES_PER_M2 } from './pricing';
 import type { ModuleType, ProductConfig, ProfileGrade, Strip } from './types';
+import { getProfileAreaM2 } from './priceDisplay';
 import { validateConfigWithCalculation } from './validation';
 
 const makeConfig = (partial: Partial<ProductConfig> = {}): ProductConfig => ({
@@ -28,7 +29,6 @@ const makeConfig = (partial: Partial<ProductConfig> = {}): ProductConfig => ({
   totalWidthMm: 1000,
   totalLengthMm: 1500,
   dimensionSource: 'carpet',
-  defaultStripWidthMm: PLANK_WIDTH_MM,
   fitToOrderSize: false,
   strips: [],
   createdAt: '2026-01-01T00:00:00.000Z',
@@ -125,7 +125,7 @@ describe('layoutRules', () => {
 describe('gapFit', () => {
   it('reports remainder when layout is narrower than target', () => {
     const strips = [strip('rubber')];
-    const resolved = resolveLayoutDimensions(strips, 1000, 1000, false);
+    const resolved = resolveLayoutDimensions(strips, 1000, false);
     expect(resolved.remainderMm).toBeGreaterThan(0);
     expect(resolved.fitApplied).toBe(false);
   });
@@ -133,7 +133,7 @@ describe('gapFit', () => {
   it('fits the order exactly when the difference is within 0.5 mm per spacer', () => {
     const strips = rebuildLayoutToTargetWidth(['rubber'], 1000);
     const nominal = strips.reduce((sum, strip) => sum + strip.widthMm, 0) + (strips.length - 1) * MODULE_GAP_MM;
-    const resolved = resolveLayoutDimensions(strips, 1000, 1000, true);
+    const resolved = resolveLayoutDimensions(strips, 1000, true);
     expect(resolved.fitApplied).toBe(true);
     expect(resolved.effectiveWidthMm).toBeCloseTo(1000);
     expect(resolved.isFullyFitted).toBe(true);
@@ -143,7 +143,7 @@ describe('gapFit', () => {
 
   it('does not stretch a spacer past 5.5 mm', () => {
     const strips = [strip('rubber'), strip('pile')];
-    const resolved = resolveLayoutDimensions(strips, 1000, 1000, true);
+    const resolved = resolveLayoutDimensions(strips, 1000, true);
     expect(resolved.gapSizesMm.every((gap) => gap <= 5.5 + 0.001)).toBe(true);
     expect(resolved.isFullyFitted).toBe(false);
   });
@@ -263,7 +263,7 @@ describe('calculations', () => {
       strips: rebuildLayoutToTargetWidth(['rubber', 'pile'], 1000),
     });
     const result = calculateConfig(config);
-    expect(result.totalAreaM2).toBeGreaterThan(0);
+    expect(getProfileAreaM2(result)).toBeGreaterThan(0);
     expect(result.cableLayout?.count).toBeGreaterThan(0);
     expect(result.plugCount).toBeGreaterThan(0);
   });
@@ -278,9 +278,10 @@ describe('calculations', () => {
     const result = calculateConfig(config);
     expect(result.narrowWidthDiscountApplied).toBe(true);
     expect(result.narrowWidthDiscountPercent).toBe(10);
+    const full = calculateConfig({ ...config, narrowWidthDiscountEnabled: false });
     for (const grade of grades) {
-      expect(result.narrowWidthDiscountAmount[grade]).toBeCloseTo(result.subtotalPrice[grade] * 0.1);
-      expect(result.totalPrice[grade]).toBeCloseTo(result.subtotalPrice[grade] * 0.9);
+      expect(result.narrowWidthDiscountAmount[grade]).toBeCloseTo(full.totalPrice[grade] * 0.1);
+      expect(result.totalPrice[grade]).toBeCloseTo(full.totalPrice[grade] * 0.9);
     }
   });
 
@@ -293,7 +294,7 @@ describe('calculations', () => {
     });
     const result = calculateConfig(config);
     expect(result.narrowWidthDiscountApplied).toBe(false);
-    expect(result.totalPrice).toEqual(result.subtotalPrice);
+    expect(result.narrowWidthDiscountAmount).toEqual({ standard: 0, reinforced: 0 });
   });
 
   it('does not apply narrow-width discount at 1200 mm and above', () => {
@@ -306,7 +307,7 @@ describe('calculations', () => {
     const result = calculateConfig(config);
     expect(result.narrowWidthDiscountApplied).toBe(false);
     expect(result.narrowWidthDiscountAmount).toEqual({ standard: 0, reinforced: 0 });
-    expect(result.totalPrice).toEqual(result.subtotalPrice);
+    expect(result.totalPrice).toEqual(calculateConfig({ ...config, narrowWidthDiscountEnabled: false }).totalPrice);
   });
 
   it('calculates a carpet longer than 3000 mm', () => {
@@ -317,7 +318,7 @@ describe('calculations', () => {
     });
     const result = calculateConfig(config);
     expect(result.orderTargetWidthMm).toBe(4500);
-    expect(result.totalAreaM2).toBeGreaterThan(0);
+    expect(getProfileAreaM2(result)).toBeGreaterThan(0);
     expect(result.cableLayout?.count).toBeGreaterThan(0);
   });
 
@@ -326,7 +327,7 @@ describe('calculations', () => {
     const one = calculateConfig(makeConfig({ strips, carpetCount: 1 }));
     const three = calculateConfig(makeConfig({ strips, carpetCount: 3 }));
     expect(three.carpetCount).toBe(3);
-    expect(three.totalAreaM2).toBeCloseTo(one.totalAreaM2 * 3);
+    expect(getProfileAreaM2(three)).toBeCloseTo(getProfileAreaM2(one) * 3);
     expect(three.plugCount).toBe(one.plugCount * 3);
     expect(three.bushingCount).toBe(one.bushingCount * 3);
     expect(three.cableLayout?.count).toBe(one.cableLayout?.count);
@@ -346,19 +347,11 @@ describe('pricing (прайс от 01.04.26, розница ₽/м² с НДС)'
   };
 
   it('matches the price list for both profile grades', () => {
-    expect(pricingConfig.modulePricesPerM2).toEqual(retailPrices);
-  });
-
-  it('resolves unit price by module type and grade', () => {
-    for (const grade of grades) {
-      for (const type of Object.keys(retailPrices[grade]) as ModuleType[]) {
-        expect(getModuleUnitPrice(type, grade)).toBe(retailPrices[grade][type]);
-      }
-    }
+    expect(MODULE_PRICES_PER_M2).toEqual(retailPrices);
   });
 
   it('keeps a single scraper price across grades', () => {
-    expect(getModuleUnitPrice('scraper', 'reinforced')).toBe(getModuleUnitPrice('scraper', 'standard'));
+    expect(MODULE_PRICES_PER_M2.reinforced.scraper).toBe(MODULE_PRICES_PER_M2.standard.scraper);
   });
 });
 
@@ -391,7 +384,7 @@ describe('calculations report both profile grades', () => {
     const strips = rebuildLayoutToTargetWidth(['rubber'], 400);
     const result = calculateConfig(makeConfig({ strips, orderWidthMm: 400, fitToOrderSize: false }));
     expect(result.fitApplied).toBe(false);
-    expect(result.gapSizesMm.every((gap) => gap === MODULE_GAP_MM)).toBe(true);
+    expect(result.effectiveLayoutWidthMm).toBeCloseTo(computeLayoutWidth(strips));
   });
 
   it('prices the planks and does not charge for spacer air when the carpet is fitted', () => {
@@ -411,7 +404,7 @@ describe('calculations report both profile grades', () => {
   });
 
   it('leaves the layout itself independent of the grade', () => {
-    expect(result.totalAreaM2).toBeGreaterThan(0);
+    expect(getProfileAreaM2(result)).toBeGreaterThan(0);
     expect(result.byType.every((row) => row.price.standard <= row.price.reinforced)).toBe(true);
   });
 });
@@ -512,7 +505,6 @@ describe('outer kant', () => {
     for (const grade of grades) {
       expect(withKant.totalPrice[grade]).toBeCloseTo(base.totalPrice[grade] + withKant.kantPrice);
     }
-    expect(withKant.subtotalPrice).toEqual(base.subtotalPrice);
   });
 
   it('adds kant around the fitted length when spacers close the order', () => {
@@ -561,10 +553,10 @@ describe('outer kant', () => {
       hasOuterKant: true,
       strips: rebuildLayoutToTargetWidth(['rubber', 'pile'], 1000),
     });
-    const layout = buildLayoutGeometry(config, 800, 400, 0, 0, { fit: 'contain', align: 'center' });
+    const layout = buildLayoutGeometry(config, 800, 400, 0, 0, { align: 'center' });
     expect(layout.kantEnabled).toBe(true);
     expect(layout.overallLengthMm).toBe(config.totalLengthMm + 2 * KANT_WIDTH_MM);
-    expect(layout.overallWidthMm).toBeCloseTo(layout.effectiveWidthMm + 2 * KANT_WIDTH_MM);
+    expect(layout.overallWidthMm).toBeCloseTo(layout.resolved.effectiveWidthMm + 2 * KANT_WIDTH_MM);
     expect(layout.resolved.remainderMm).toBe(0);
     expect(layout.matX).toBeCloseTo(layout.outerX + layout.kantPx);
     expect(layout.matY).toBeCloseTo(layout.outerY + layout.kantPx);

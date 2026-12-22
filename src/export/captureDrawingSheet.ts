@@ -207,8 +207,3 @@ export const captureDrawingSheetJpegDataUrl = async (
   node: HTMLElement,
   options: ExportImageOptions,
 ): Promise<string> => blobToDataUrl(await captureDrawingSheetBlob(node, options, 'jpeg'));
-
-export const captureDrawingSheetPngDataUrl = async (
-  node: HTMLElement,
-  options: ExportImageOptions,
-): Promise<string> => blobToDataUrl(await captureDrawingSheetPngBlob(node, options));

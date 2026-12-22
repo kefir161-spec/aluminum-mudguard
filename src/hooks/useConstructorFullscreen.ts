@@ -12,10 +12,10 @@ export type FullscreenPhase = 'idle' | 'entering' | 'fullscreen';
 
 export type DomRect = { top: number; left: number; width: number; height: number };
 
-export const ENTER_DURATION_MS = 280;
-export const FLIP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
+const ENTER_DURATION_MS = 280;
+const FLIP_EASING = 'cubic-bezier(0.22, 1, 0.36, 1)';
 
-export const readDomRect = (element: HTMLElement | null): DomRect | null => {
+const readDomRect = (element: HTMLElement | null): DomRect | null => {
   if (!element) return null;
   const rect = element.getBoundingClientRect();
   if (rect.width <= 0 || rect.height <= 0) return null;
@@ -27,7 +27,7 @@ export const readDomRect = (element: HTMLElement | null): DomRect | null => {
   };
 };
 
-export const computeFlipTransform = (from: DomRect, to: DomRect): string => {
+const computeFlipTransform = (from: DomRect, to: DomRect): string => {
   const scaleX = from.width / to.width;
   const scaleY = from.height / to.height;
   const translateX = from.left - to.left;
@@ -60,9 +60,8 @@ export const useConstructorFullscreen = ({
     onBeforeLeaveRef.current = onBeforeLeave;
   }, [onBeforeLeave]);
 
-  const isOverlayActive = phase !== 'idle';
+  const isFullscreen = phase !== 'idle';
   const isAnimating = phase === 'entering';
-  const isFullscreen = isOverlayActive;
 
   const clearFlipStyles = useCallback((element: HTMLElement) => {
     element.style.transform = '';
@@ -170,7 +169,7 @@ export const useConstructorFullscreen = ({
   );
 
   useEffect(() => {
-    if (!isOverlayActive) return undefined;
+    if (!isFullscreen) return undefined;
 
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') leaveFullscreen();
@@ -183,15 +182,13 @@ export const useConstructorFullscreen = ({
       document.body.style.overflow = '';
       window.removeEventListener('keydown', onKeyDown);
     };
-  }, [isOverlayActive, leaveFullscreen]);
+  }, [isFullscreen, leaveFullscreen]);
 
   return {
     phase,
     isFullscreen,
-    isOverlayActive,
     isAnimating,
     toggleFullscreen,
-    leaveFullscreen,
     handleTransitionEnd,
   };
 };

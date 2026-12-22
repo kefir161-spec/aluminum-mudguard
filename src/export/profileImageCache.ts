@@ -6,7 +6,7 @@ const imageDataUrlCache = new Map<string, string>();
 
 const resolveAssetUrl = (url: string): string => new URL(url, window.location.href).href;
 
-export const normalizeAssetKey = (url: string): string => {
+const normalizeAssetKey = (url: string): string => {
   try {
     return new URL(url, window.location.origin).pathname;
   } catch {

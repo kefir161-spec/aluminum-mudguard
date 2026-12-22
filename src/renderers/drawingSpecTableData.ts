@@ -44,8 +44,7 @@ export const buildDrawingFitLine = (
   if (Math.abs(calculation.effectiveLayoutWidthMm - calculation.nominalLayoutWidthMm) < 0.05) return undefined;
 
   const verb = calculation.effectiveLayoutWidthMm > calculation.nominalLayoutWidthMm ? 'расслабить' : 'стянуть';
-  const adjustmentMm = calculation.fitActionMm;
-  const rounded = Math.round(adjustmentMm * 10) / 10;
+  const rounded = Math.round(Math.abs(calculation.fitAdjustmentMm) * 10) / 10;
   const amount = Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1).replace('.', ',');
 
   return `Подгонка демпфер-проставками: ${verb} полотно на ${amount} мм.`;

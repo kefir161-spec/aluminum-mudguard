@@ -11,7 +11,7 @@ export const getStripNominalWidth = (type: ModuleType): number =>
   type === 'scraper' ? SCRAPER_WIDTH_MM : PLANK_WIDTH_MM;
 
 /** Планка и скребок имеют фиксированную заводскую ширину — без подрезки и расширения. */
-export const normalizeStripWidth = (strip: Strip): Strip => ({
+const normalizeStripWidth = (strip: Strip): Strip => ({
   ...strip,
   widthMm: getStripNominalWidth(strip.type),
 });
@@ -27,9 +27,6 @@ export const computeLayoutWidth = (strips: Strip[]): number => {
   const stripSum = strips.reduce((sum, strip) => sum + strip.widthMm, 0);
   return stripSum + (strips.length - 1) * MODULE_GAP_MM;
 };
-
-export const computeGapTotal = (stripCount: number): number =>
-  stripCount > 1 ? (stripCount - 1) * MODULE_GAP_MM : 0;
 
 export const countPlugs = (strips: Strip[]): number =>
   strips.filter((strip) => strip.type !== 'scraper').length * 2;
@@ -49,7 +46,7 @@ export const hasScraperAtEdge = (strips: Strip[]): boolean =>
 export const hasScraperAtStart = (strips: Strip[]): boolean =>
   strips.length > 0 && strips[0].type === 'scraper';
 
-export const hasScraperAtEnd = (strips: Strip[]): boolean =>
+const hasScraperAtEnd = (strips: Strip[]): boolean =>
   strips.length > 0 && strips[strips.length - 1].type === 'scraper';
 
 const SCRAPER_EDGE_RECOVERY =
@@ -58,7 +55,7 @@ const SCRAPER_EDGE_RECOVERY =
 export const SCRAPER_AT_START_WARNING =
   `Скребок стоит первым. ${SCRAPER_EDGE_RECOVERY}`;
 
-export const SCRAPER_AT_END_WARNING =
+const SCRAPER_AT_END_WARNING =
   `Скребок стоит последним. ${SCRAPER_EDGE_RECOVERY}`;
 
 /** Предупреждения о скребке на краю: конец проверяется только на завершённой раскладке. */
@@ -80,7 +77,7 @@ const plankTypesFromPattern = (pattern: ModuleType[]): ModuleType[] => {
 };
 
 /** Скребок только внутри полотна; крайние скребки удаляются без изменения ширины планок. */
-export const ensureWidePlanksAtEdges = (strips: Strip[]): Strip[] => {
+const ensureWidePlanksAtEdges = (strips: Strip[]): Strip[] => {
   const result = strips.map((strip) => ({ ...strip }));
 
   while (result.length > 0 && result[0].type === 'scraper') {
@@ -93,7 +90,7 @@ export const ensureWidePlanksAtEdges = (strips: Strip[]): Strip[] => {
   return result.map(normalizeStripWidth);
 };
 
-export const normalizeStripWidths = (strips: Strip[]): Strip[] => strips.map(normalizeStripWidth);
+const normalizeStripWidths = (strips: Strip[]): Strip[] => strips.map(normalizeStripWidth);
 
 /** Нормализация ширин при ручной сборке — скребки на краю не удаляются. */
 export const normalizeStrips = (strips: Strip[]): Strip[] => normalizeStripWidths(strips);
@@ -120,7 +117,7 @@ const canAppendType = (strips: Strip[], type: ModuleType, targetWidthMm: number,
 };
 
 /** Добавляет целые планки в остаток (после снятия краевого скребка и т.п.). */
-export const fillLayoutRemainder = (
+const fillLayoutRemainder = (
   strips: Strip[],
   pattern: ModuleType[],
   targetWidthMm: number,

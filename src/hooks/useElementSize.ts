@@ -13,15 +13,12 @@ const readSize = (element: HTMLElement): Size => {
 };
 
 export const useElementSize = <T extends HTMLElement>(
-  enabled: boolean,
   resetKey?: unknown,
 ): { ref: RefObject<T | null>; size: Size } => {
   const ref = useRef<T | null>(null);
   const [size, setSize] = useState<Size>(EMPTY_SIZE);
 
   useLayoutEffect(() => {
-    if (!enabled) return undefined;
-
     const element = ref.current;
     if (!element) return undefined;
 
@@ -39,7 +36,7 @@ export const useElementSize = <T extends HTMLElement>(
       observer.disconnect();
       window.removeEventListener('resize', update);
     };
-  }, [enabled, resetKey]);
+  }, [resetKey]);
 
-  return { ref, size: enabled ? size : EMPTY_SIZE };
+  return { ref, size };
 };

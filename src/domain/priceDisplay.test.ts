@@ -25,7 +25,6 @@ const baseConfig = (): ProductConfig => {
     totalWidthMm: 1000,
     totalLengthMm: 1500,
     dimensionSource: 'carpet',
-    defaultStripWidthMm: 28.2,
     strips,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),

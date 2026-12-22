@@ -1,89 +1,57 @@
-import type { ProductConfig } from '../domain/types';
-import { CABLE_EDGE_OFFSET_DEFAULT_MM } from '../domain/constants';
+import { createAluminumConfig, syncCarpetDimensions } from '../domain/aluminumConfig';
 import { buildStripsFromPattern } from '../domain/layoutRules';
-import { resolveCarpetDimensions } from '../domain/pitDimensions';
-import { productionConstants } from '../domain/validation';
+import type { AnyProjectConfig, ModuleType, ProductConfig } from '../domain/types';
 
-const now = new Date().toISOString();
+type DemoProject = Pick<
+  ProductConfig,
+  'id' | 'projectName' | 'clientName' | 'managerName' | 'orderWidthMm' | 'orderLengthMm'
+> & { layoutPattern: ModuleType[] };
 
-export const DEMO_PROJECT_IDS = {
-  tcEntrance: 'demo-tc-rubber-pile',
-  office: 'demo-office-pile-scraper-rubber',
-  intensive: 'demo-intensive-rubber-brush-scraper',
-} as const;
+const DEMO_PROJECTS: DemoProject[] = [
+  {
+    id: 'demo-tc-rubber-pile',
+    projectName: 'Входная группа ТЦ — Резина–Ворс',
+    clientName: 'ТЦ Маяк',
+    managerName: 'Менеджер А',
+    orderWidthMm: 1200,
+    orderLengthMm: 1800,
+    layoutPattern: ['rubber', 'pile'],
+  },
+  {
+    id: 'demo-office-pile-scraper-rubber',
+    projectName: 'Офис — Ворс–Скребок–Резина',
+    clientName: 'БЦ Horizon',
+    managerName: 'Менеджер Б',
+    orderWidthMm: 900,
+    orderLengthMm: 1400,
+    layoutPattern: ['pile', 'scraper', 'rubber'],
+  },
+  {
+    id: 'demo-intensive-rubber-brush-scraper',
+    projectName: 'Интенсивный вход — Резина–Щетка–Скребок',
+    clientName: 'Логистический центр',
+    managerName: 'Менеджер В',
+    orderWidthMm: 1500,
+    orderLengthMm: 2000,
+    layoutPattern: ['rubber', 'scraper', 'brush'],
+  },
+];
 
-export const demoProjectIdSet = new Set<string>(Object.values(DEMO_PROJECT_IDS));
-
-const filledStrips = (
-  pattern: Array<'rubber' | 'pile' | 'brush' | 'scraper'>,
-  orderWidthMm: number,
-) => buildStripsFromPattern(pattern, orderWidthMm).strips;
-
-export const createDemoProjects = (): ProductConfig[] => {
-  const carpet1 = resolveCarpetDimensions(1200, 1800, 'carpet');
-  const carpet2 = resolveCarpetDimensions(900, 1400, 'carpet');
-  const carpet3 = resolveCarpetDimensions(1500, 2000, 'carpet');
-
-  return [
-    {
-      id: DEMO_PROJECT_IDS.tcEntrance,
-      kind: 'aluminum',
-      projectName: 'Входная группа ТЦ — Резина–Ворс',
-      clientName: 'ТЦ Маяк',
-      managerName: 'Менеджер А',
-      orderWidthMm: 1200,
-      orderLengthMm: 1800,
-      totalWidthMm: carpet1.totalWidthMm,
-      totalLengthMm: carpet1.totalLengthMm,
-      dimensionSource: 'carpet',
-      defaultStripWidthMm: productionConstants.defaultStripWidthMm,
-      layoutPattern: ['rubber', 'pile'],
-      cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: filledStrips(['rubber', 'pile'], carpet1.totalWidthMm),
+export const createDemoProjects = (): ProductConfig[] =>
+  DEMO_PROJECTS.map((demo) =>
+    syncCarpetDimensions({
+      ...createAluminumConfig(),
+      ...demo,
+      strips: buildStripsFromPattern(demo.layoutPattern, demo.orderWidthMm).strips,
       autoFillEnabled: true,
       fitToOrderSize: true,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: DEMO_PROJECT_IDS.office,
-      kind: 'aluminum',
-      projectName: 'Офис — Ворс–Скребок–Резина',
-      clientName: 'БЦ Horizon',
-      managerName: 'Менеджер Б',
-      orderWidthMm: 900,
-      orderLengthMm: 1400,
-      totalWidthMm: carpet2.totalWidthMm,
-      totalLengthMm: carpet2.totalLengthMm,
-      dimensionSource: 'carpet',
-      defaultStripWidthMm: productionConstants.defaultStripWidthMm,
-      layoutPattern: ['pile', 'scraper', 'rubber'],
-      cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: filledStrips(['pile', 'scraper', 'rubber'], carpet2.totalWidthMm),
-      autoFillEnabled: true,
-      fitToOrderSize: true,
-      createdAt: now,
-      updatedAt: now,
-    },
-    {
-      id: DEMO_PROJECT_IDS.intensive,
-      kind: 'aluminum',
-      projectName: 'Интенсивный вход — Резина–Щетка–Скребок',
-      clientName: 'Логистический центр',
-      managerName: 'Менеджер В',
-      orderWidthMm: 1500,
-      orderLengthMm: 2000,
-      totalWidthMm: carpet3.totalWidthMm,
-      totalLengthMm: carpet3.totalLengthMm,
-      dimensionSource: 'carpet',
-      defaultStripWidthMm: productionConstants.defaultStripWidthMm,
-      layoutPattern: ['rubber', 'scraper', 'brush'],
-      cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
-      strips: filledStrips(['rubber', 'scraper', 'brush'], carpet3.totalWidthMm),
-      autoFillEnabled: true,
-      fitToOrderSize: true,
-      createdAt: now,
-      updatedAt: now,
-    },
-  ];
-};
+    }),
+  );
+
+/** Демо узнаём и по названию: так находятся копии, сохранённые под другим id. */
+export const isDemoProject = (project: AnyProjectConfig): boolean =>
+  DEMO_PROJECTS.some((demo) => demo.id === project.id || demo.projectName === project.projectName);
+
+export const hasAllDemoProjects = (projects: AnyProjectConfig[]): boolean =>
+  DEMO_PROJECTS.every((demo) => projects.some((project) => project.id === demo.id)) &&
+  projects.filter(isDemoProject).length === DEMO_PROJECTS.length;

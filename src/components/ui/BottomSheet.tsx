@@ -12,14 +12,14 @@ type Props = {
 };
 
 export const BottomSheet = ({ open, onClose, title, children }: Props) => {
-  const { isMounted, isInteractive, surfaceState } = useControlledDisclosure(open, 'sheet');
-  const trapRef = useFocusTrap(isInteractive);
+  const { isMounted, isOpen, surfaceState } = useControlledDisclosure(open, 'sheet');
+  const trapRef = useFocusTrap(isOpen);
 
   useEffect(() => {
     if (!isMounted) return undefined;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isInteractive) onClose();
+      if (event.key === 'Escape' && isOpen) onClose();
     };
 
     document.body.style.overflow = 'hidden';
@@ -28,7 +28,7 @@ export const BottomSheet = ({ open, onClose, title, children }: Props) => {
       document.body.style.overflow = '';
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isMounted, isInteractive, onClose]);
+  }, [isMounted, isOpen, onClose]);
 
   if (!isMounted) return null;
 

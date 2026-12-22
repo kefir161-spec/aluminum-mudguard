@@ -1,7 +1,7 @@
 /** Пороги объёмной скидки от розничной суммы заказа, ₽. */
-export const OPTIMA_DISCOUNT_TIER_5_FROM = 30_000;
-export const OPTIMA_DISCOUNT_TIER_15_FROM = 60_000;
-export const OPTIMA_MANAGER_BONUS_FROM = 100_000;
+const OPTIMA_DISCOUNT_TIER_5_FROM = 30_000;
+const OPTIMA_DISCOUNT_TIER_15_FROM = 60_000;
+const OPTIMA_MANAGER_BONUS_FROM = 100_000;
 
 export type OptimaDiscountInfo = {
   /** Розница до скидки. */

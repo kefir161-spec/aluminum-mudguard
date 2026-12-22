@@ -3,7 +3,6 @@ import type { MouseEvent } from 'react';
 import type { ProductConfig } from '../domain/types';
 import { formatPitSubtitle } from '../domain/dimensionLabels';
 import { getLengthPxPerMm } from '../data/profileTextures';
-import { ProfileTextureDefs } from './ProfileTextureDefs';
 import { ProfileStripGraphics } from './ProfileStripGraphics';
 import { buildLayoutGeometry } from './layoutGeometry';
 import { HorizontalDimension, VerticalDimension } from './DimensionLines';
@@ -49,7 +48,7 @@ export const TopViewRenderer = ({
     drawable.height,
     drawable.originX,
     drawable.originY,
-    { fit: 'contain', align, sizeFactor },
+    { align, sizeFactor },
   );
   const lengthPxPerMm = getLengthPxPerMm(layout.matWidthPx, config.totalLengthMm);
   const layoutRects = layout.rects;
@@ -75,7 +74,6 @@ export const TopViewRenderer = ({
       preserveAspectRatio={hideDimensions ? 'xMidYMid meet' : 'xMidYMin meet'}
       className="renderer-svg renderer-svg--fill"
     >
-      <ProfileTextureDefs widthScale={layout.scale} lengthPxPerMm={lengthPxPerMm} />
       {chrome.showTitle && !hideDimensions && (
         <text x={chrome.titleX} y={chrome.titleY} textAnchor="start" className="top-view-title">
           Вид сверху

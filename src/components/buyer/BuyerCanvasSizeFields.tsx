@@ -6,7 +6,7 @@ import {
 } from '../../domain/constants';
 import { effectiveCarpetDimension } from '../../domain/pitDimensions';
 import type { ProductConfig } from '../../domain/types';
-import { NumericMmField } from '../NumericMmField';
+import { NumericMmField } from '../shared/NumericMmField';
 
 type Props = {
   config: ProductConfig;

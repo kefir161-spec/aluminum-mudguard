@@ -60,16 +60,12 @@ export type OptimaBomLine = {
   qty: number;
   unitPrice: number;
   price: number;
-  colorId?: OptimaColorId;
 };
 
 export type OptimaCalculation = {
   cols: number;
   rows: number;
   hasKant: boolean;
-  /** Габарит поля модулей без канта, мм. */
-  fieldWidthMm: number;
-  fieldLengthMm: number;
   /** Наружный габарит (с кантом, если включён), мм. */
   overallWidthMm: number;
   overallLengthMm: number;
@@ -83,11 +79,6 @@ export type OptimaCalculation = {
   carpetCount: number;
   /** Раскладка модулей по цветам. */
   modulesByColor: Array<{ colorId: OptimaColorId; count: number; areaM2: number; price: number }>;
-  kantPrice: number;
-  cornerPrice: number;
-  modulesPrice: number;
-  /** Цена одного комплекта (розница до скидки). */
-  unitTotalPrice: number;
   /** Розница заказа до скидки. */
   subtotalPrice: number;
   /** Процент объёмной скидки. */
@@ -97,9 +88,6 @@ export type OptimaCalculation = {
   totalPrice: number;
   /** Сумма > 100 000 ₽ — доп. скидка у менеджера. */
   managerBonusEligible: boolean;
-  matchedPreset: OptimaPresetId;
-  /** Если совпал готовый SKU — цена комплекта из прайса (за 1 ковёр). */
-  kitUnitPrice?: number;
   usingKitPrice: boolean;
   lines: OptimaBomLine[];
 };

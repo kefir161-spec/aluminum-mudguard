@@ -1,12 +1,13 @@
 import { clampCarpetCount } from '../carpetCount';
+import { DEFAULT_PROJECT_NAME } from '../constants';
 import { clampDrawingComment } from '../drawingComment';
 import { OPTIMA_DEFAULT_COLOR } from './constants';
 import { clampOptimaModules } from './geometry';
 import { isOptimaModuleLayout } from './moduleLayout';
 import { pruneModuleColors } from './paint';
-import type { OptimaColorId, OptimaProConfig } from './types';
+import type { OptimaProConfig } from './types';
 
-export const createOptimaProConfig = (projectName = 'Новый проект Optima Pro'): OptimaProConfig => {
+export const createOptimaProConfig = (projectName = DEFAULT_PROJECT_NAME.optimaPro): OptimaProConfig => {
   const now = new Date().toISOString();
   return {
     kind: 'optimaPro',
@@ -36,7 +37,7 @@ export const normalizeOptimaConfig = (config: OptimaProConfig): OptimaProConfig 
   return {
     ...config,
     kind: 'optimaPro',
-    projectName: config.projectName || 'Новый проект Optima Pro',
+    projectName: config.projectName || DEFAULT_PROJECT_NAME.optimaPro,
     clientName: config.clientName ?? '',
     managerName: config.managerName ?? '',
     drawingComment: clampDrawingComment(config.drawingComment ?? ''),
@@ -52,11 +53,3 @@ export const normalizeOptimaConfig = (config: OptimaProConfig): OptimaProConfig 
     compareVariant: config.compareVariant === 'A' || config.compareVariant === 'B' ? config.compareVariant : undefined,
   };
 };
-
-export const withOptimaUpdatedAt = (config: OptimaProConfig): OptimaProConfig => ({
-  ...config,
-  updatedAt: new Date().toISOString(),
-});
-
-export const isOptimaColorId = (value: unknown): value is OptimaColorId =>
-  value === 'ral9005' || value === 'ral7037' || value === 'ral8025';

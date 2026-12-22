@@ -1,6 +1,5 @@
 import { clampIntegerMm } from '../numbers';
 import {
-  OPTIMA_KANT_WIDTH_MM,
   OPTIMA_MAX_MODULES,
   OPTIMA_MIN_MODULES,
   OPTIMA_MODULE_MM,
@@ -8,9 +7,6 @@ import {
 
 export const clampOptimaModules = (value: number): number =>
   clampIntegerMm(value, OPTIMA_MIN_MODULES, OPTIMA_MAX_MODULES);
-
-/** Габарит поля модулей без канта. */
-export const fieldSizeMm = (count: number): number => clampOptimaModules(count) * OPTIMA_MODULE_MM;
 
 /**
  * Наружный габарит: с кантом с каждой стороны +75 мм
@@ -37,9 +33,6 @@ export const snapMmToModules = (sizeMm: number, hasKant: boolean): number => {
 export const modulesToOverallMm = (cols: number, rows: number, hasKant: boolean) => ({
   widthMm: overallSizeMm(cols, hasKant),
   lengthMm: overallSizeMm(rows, hasKant),
-  fieldWidthMm: fieldSizeMm(cols),
-  fieldLengthMm: fieldSizeMm(rows),
-  kantWidthMm: hasKant ? OPTIMA_KANT_WIDTH_MM : 0,
 });
 
 export const kantCounts = (cols: number, rows: number, hasKant: boolean) => {

@@ -1,9 +1,7 @@
-export const FIT_LINE_PAD_X = 10;
-export const FIT_LINE_PAD_Y = 8;
-export const FIT_LINE_BOX_H = 36;
+const FIT_LINE_PAD_X = 10;
 const FIT_LINE_WIDTH_EXTRA = 6;
 
-export const measureFitLineBadgeWidth = (textEl: SVGTextElement): number => {
+const measureFitLineBadgeWidth = (textEl: SVGTextElement): number => {
   try {
     return Math.ceil(textEl.getBBox().width) + FIT_LINE_PAD_X * 2 + FIT_LINE_WIDTH_EXTRA;
   } catch {

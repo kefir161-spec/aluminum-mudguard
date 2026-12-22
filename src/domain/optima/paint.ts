@@ -2,7 +2,7 @@ import type { OptimaCellKey, OptimaColorId, OptimaProConfig } from './types';
 
 export const optimaCellKey = (col: number, row: number): OptimaCellKey => `${col}:${row}`;
 
-export const parseOptimaCellKey = (key: OptimaCellKey): { col: number; row: number } | null => {
+const parseOptimaCellKey = (key: OptimaCellKey): { col: number; row: number } | null => {
   const [c, r] = key.split(':');
   const col = Number(c);
   const row = Number(r);

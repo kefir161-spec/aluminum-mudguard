@@ -1,6 +1,6 @@
 export type UiMode = 'manager' | 'buyer';
 
-/** Упрощённая версия живёт на `/buy` (с учётом BASE_URL GitHub Pages). */
+/** Версия покупателя живёт на `/buy` внутри базового пути приложения. */
 export const resolveUiMode = (
   pathname = typeof window === 'undefined' ? '/' : window.location.pathname,
   baseUrl = import.meta.env.BASE_URL,

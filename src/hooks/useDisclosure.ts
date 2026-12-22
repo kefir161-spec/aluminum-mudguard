@@ -1,113 +1,61 @@
 import { useCallback, useEffect, useState } from 'react';
 
-export type DisclosureState = 'closed' | 'opening' | 'open' | 'closing';
+type DisclosureState = 'closed' | 'opening' | 'open' | 'closing';
 
-export const DISCLOSURE_DURATIONS = {
+/** Длительности должны совпадать с анимациями в `components/ui/ui.css`. */
+const DURATIONS_MS = {
   dropdown: { open: 160, close: 120 },
   drawer: { open: 220, close: 140 },
   sheet: { open: 240, close: 140 },
 } as const;
 
-type DurationKey = keyof typeof DISCLOSURE_DURATIONS;
+type Surface = keyof typeof DURATIONS_MS;
 
-type DisclosureOptions = {
-  defaultOpen?: boolean;
-  duration?: DurationKey | { open: number; close: number };
-};
+const toOpening = (state: DisclosureState): DisclosureState => (state === 'open' ? state : 'opening');
+const toClosing = (state: DisclosureState): DisclosureState => (state === 'closed' ? state : 'closing');
 
-const resolveDurations = (duration: DisclosureOptions['duration']) => {
-  if (!duration) return DISCLOSURE_DURATIONS.dropdown;
-  if (typeof duration === 'string') return DISCLOSURE_DURATIONS[duration];
-  return duration;
-};
-
-const isVisible = (state: DisclosureState) => state !== 'closed';
-
-export const toSurfaceState = (state: DisclosureState): 'closed' | 'open' | 'closing' => {
-  if (state === 'closing') return 'closing';
-  if (state === 'closed') return 'closed';
-  return 'open';
-};
-
-export const useDisclosure = (options: DisclosureOptions = {}) => {
-  const { open: openMs, close: closeMs } = resolveDurations(options.duration);
-  const [state, setState] = useState<DisclosureState>(options.defaultOpen ? 'open' : 'closed');
+/** Держит элемент в DOM, пока идёт анимация закрытия. */
+const useDisclosureState = (surface: Surface, initiallyOpen: boolean) => {
+  const [state, setState] = useState<DisclosureState>(initiallyOpen ? 'open' : 'closed');
+  const { open: openMs, close: closeMs } = DURATIONS_MS[surface];
 
   useEffect(() => {
-    if (state === 'opening') {
-      const id = window.setTimeout(() => setState('open'), openMs);
-      return () => window.clearTimeout(id);
-    }
-    if (state === 'closing') {
-      const id = window.setTimeout(() => setState('closed'), closeMs);
-      return () => window.clearTimeout(id);
-    }
-    return undefined;
+    if (state !== 'opening' && state !== 'closing') return undefined;
+    const [next, delay] = state === 'opening' ? (['open', openMs] as const) : (['closed', closeMs] as const);
+    const id = window.setTimeout(() => setState(next), delay);
+    return () => window.clearTimeout(id);
   }, [state, openMs, closeMs]);
 
-  const open = useCallback(() => {
-    setState((current) => {
-      if (current === 'open' || current === 'opening') return current;
-      return 'opening';
-    });
-  }, []);
-
-  const close = useCallback(() => {
-    setState((current) => {
-      if (current === 'closed' || current === 'closing') return current;
-      return 'closing';
-    });
-  }, []);
-
-  const toggle = useCallback(() => {
-    setState((current) => {
-      if (current === 'closed') return 'opening';
-      if (current === 'open' || current === 'opening') return 'closing';
-      return current;
-    });
-  }, []);
-
   return {
+    setState,
     state,
-    isMounted: isVisible(state),
+    isMounted: state !== 'closed',
     isOpen: state === 'open' || state === 'opening',
-    surfaceState: toSurfaceState(state),
-    open,
-    close,
-    toggle,
+    surfaceState: state === 'opening' ? 'open' : state,
   };
 };
 
-export const useControlledDisclosure = (open: boolean, duration: DurationKey | { open: number; close: number } = 'drawer') => {
-  const { open: openMs, close: closeMs } = resolveDurations(duration);
-  const [state, setState] = useState<DisclosureState>(open ? 'open' : 'closed');
+/** Поверхность сама хранит, открыта ли она (выпадающее меню). */
+export const useDisclosure = (surface: Surface) => {
+  const { setState, ...disclosure } = useDisclosureState(surface, false);
+  const close = useCallback(() => setState(toClosing), [setState]);
+  const toggle = useCallback(
+    () => setState((current) => (current === 'open' || current === 'opening' ? 'closing' : toOpening(current))),
+    [setState],
+  );
+  return { ...disclosure, close, toggle };
+};
+
+/** Открытием управляет родитель через `open` (панели и шторки). */
+export const useControlledDisclosure = (open: boolean, surface: Surface) => {
+  const { setState, ...disclosure } = useDisclosureState(surface, open);
   const [prevOpen, setPrevOpen] = useState(open);
 
-  // Синхронизация с управляющим prop во время рендера (рекомендованный React-паттерн без эффекта).
+  // Синхронизация с prop во время рендера — рекомендованный React-паттерн вместо эффекта.
   if (open !== prevOpen) {
     setPrevOpen(open);
-    setState((current) => {
-      if (open) return 'opening';
-      return current === 'closed' ? 'closed' : 'closing';
-    });
+    setState(open ? toOpening : toClosing);
   }
 
-  useEffect(() => {
-    if (state === 'opening') {
-      const id = window.setTimeout(() => setState('open'), openMs);
-      return () => window.clearTimeout(id);
-    }
-    if (state === 'closing') {
-      const id = window.setTimeout(() => setState('closed'), closeMs);
-      return () => window.clearTimeout(id);
-    }
-    return undefined;
-  }, [state, openMs, closeMs]);
-
-  return {
-    state,
-    isMounted: isVisible(state),
-    isInteractive: state === 'open' || state === 'opening',
-    surfaceState: toSurfaceState(state),
-  };
+  return disclosure;
 };

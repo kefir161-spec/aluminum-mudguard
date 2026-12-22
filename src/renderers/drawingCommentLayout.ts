@@ -1,7 +1,7 @@
 import { mm } from '../domain/eskd';
 
 /** Заголовок блока на чертеже. */
-export const COMMENT_TITLE = 'Примечание';
+const COMMENT_TITLE = 'Примечание';
 
 /** Отступ блока от рамки и от основной надписи, мм. */
 export const COMMENT_GAP_MM = 3;

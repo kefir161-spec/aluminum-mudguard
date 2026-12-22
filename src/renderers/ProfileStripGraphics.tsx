@@ -2,14 +2,12 @@ import { memo } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import type { ModuleType } from '../domain/types';
 import {
-  getCapLengthPx,
   getModuleLengthPx,
   getSourceCapLengthPx,
   getStripWidthPx,
   getTileLengthPx,
-  profileTextureConfig,
+  profileTextures,
 } from '../data/profileTextures';
-import { getProfileMiddleFill } from './profileTextureFill';
 
 type Props = {
   type: ModuleType;
@@ -301,112 +299,8 @@ const renderTiledModule = (type: ModuleType, moduleSrc: string, props: Props): R
   );
 };
 
-const renderCompositeStrip = (
-  type: ModuleType,
-  props: Props,
-  capLengthPx: number,
-  middleLengthPx: number,
-) => {
-  const {
-    x,
-    y,
-    width,
-    height,
-    lengthAlong = 'y',
-    idPrefix = 'profile',
-    className,
-    widthScale,
-  } = props;
-  const config = profileTextureConfig[type];
-  const middleFill = getProfileMiddleFill(type, idPrefix);
-  const clipId = `${idPrefix}-clip-${type}-${x}-${y}`;
-  const capAlongX = lengthAlong === 'x';
-  const stripWidthPx = getStripWidthPx(type, widthScale);
-  const crossPx = capAlongX ? height : width;
-  const crossSizePx = Math.min(crossPx, stripWidthPx);
-  const crossOffset = (crossPx - crossSizePx) / 2;
-
-  return (
-    <g className={className} style={props.onClick ? { cursor: 'pointer' } : undefined}>
-      <defs>
-        <clipPath id={clipId}>
-          <rect x={x} y={y} width={width} height={height} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        {config.capSrc && capLengthPx > 0 && !capAlongX && (
-          <image
-            href={config.capSrc}
-            x={x + crossOffset}
-            y={y}
-            width={crossSizePx}
-            height={capLengthPx}
-            preserveAspectRatio="xMidYMid slice"
-          />
-        )}
-
-        {config.capSrc && capLengthPx > 0 && capAlongX && (
-          <image
-            href={config.capSrc}
-            x={x}
-            y={y + crossOffset}
-            width={capLengthPx}
-            height={crossSizePx}
-            preserveAspectRatio="xMidYMid slice"
-          />
-        )}
-
-        {capAlongX ? (
-          <rect
-            x={x + capLengthPx}
-            y={y + crossOffset}
-            width={Math.max(0, width - capLengthPx * 2)}
-            height={crossSizePx}
-            fill={middleFill}
-          />
-        ) : (
-          <rect
-            x={x + crossOffset}
-            y={y + capLengthPx}
-            width={crossSizePx}
-            height={middleLengthPx}
-            fill={middleFill}
-          />
-        )}
-
-        {config.capSrc && capLengthPx > 0 && !capAlongX && (
-          <g transform={`translate(${x + crossOffset}, ${y + height - capLengthPx}) scale(1, -1)`}>
-            <image href={config.capSrc} x={0} y={0} width={crossSizePx} height={capLengthPx} preserveAspectRatio="xMidYMid slice" />
-          </g>
-        )}
-
-        {config.capSrc && capLengthPx > 0 && capAlongX && (
-          <g transform={`translate(${x + width - capLengthPx}, ${y + crossOffset}) scale(-1, 1)`}>
-            <image href={config.capSrc} x={0} y={0} width={capLengthPx} height={crossSizePx} preserveAspectRatio="xMidYMid slice" />
-          </g>
-        )}
-      </g>
-
-      {renderInteractionLayer(x, y, width, height, props)}
-    </g>
-  );
-};
-
-const ProfileStripGraphicsImpl = (props: Props) => {
-  const { type, width, height, lengthPxPerMm, lengthAlong = 'y' } = props;
-  const config = profileTextureConfig[type];
-
-  if (config.renderMode === 'fullModule' && config.moduleSrc) {
-    return renderTiledModule(type, config.moduleSrc, props);
-  }
-
-  const crossPx = lengthAlong === 'x' ? height : width;
-  const capLengthPx =
-    config.capSrc && type !== 'scraper' ? Math.max(0, getCapLengthPx(lengthPxPerMm, crossPx)) : 0;
-  const middleLengthPx = Math.max(0, (lengthAlong === 'x' ? width : height) - capLengthPx * 2);
-
-  return renderCompositeStrip(type, props, capLengthPx, middleLengthPx);
-};
+const ProfileStripGraphicsImpl = (props: Props) =>
+  renderTiledModule(props.type, profileTextures[props.type].moduleSrc, props);
 
 /**
  * Тяжёлая отрисовка текстуры профиля (множество image/clipPath).

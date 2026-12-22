@@ -39,6 +39,3 @@ export const savePdfFromImageDataUrl = (dataUrl: string, fileName: string): void
     throw new Error(`Не удалось сохранить PDF: ${describeUnknownError(error)}`, { cause: error });
   }
 };
-
-/** @deprecated используйте savePdfFromImageDataUrl */
-export const savePdfFromPngDataUrl = savePdfFromImageDataUrl;

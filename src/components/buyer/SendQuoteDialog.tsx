@@ -1,14 +1,7 @@
-import { useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useFocusTrap } from '../../hooks/useFocusTrap';
+import { saveQuoteRequest, type QuoteContacts } from '../../storage/quoteRequests';
 import { Button } from '../ui/Button';
-
-export type QuoteFormValues = {
-  name: string;
-  phone: string;
-  email: string;
-  city: string;
-  comment: string;
-};
 
 type Props = {
   open: boolean;
@@ -17,7 +10,7 @@ type Props = {
   onSubmitted: () => void;
 };
 
-const emptyForm: QuoteFormValues = {
+const emptyForm: QuoteContacts = {
   name: '',
   phone: '',
   email: '',
@@ -25,66 +18,58 @@ const emptyForm: QuoteFormValues = {
   comment: '',
 };
 
-const REQUESTS_KEY = 'mudguard-buyer-requests-v1';
-
 export const SendQuoteDialog = ({ open, summary, onClose, onSubmitted }: Props) => {
   const titleId = useId();
   const trapRef = useFocusTrap(open);
-  const [form, setForm] = useState<QuoteFormValues>(emptyForm);
+  const [form, setForm] = useState<QuoteContacts>(emptyForm);
   const [error, setError] = useState<string>();
+
+  const close = useCallback(() => {
+    setError(undefined);
+    onClose();
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return undefined;
-    setError(undefined);
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') onClose();
+      if (event.key === 'Escape') close();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [open, onClose]);
+  }, [open, close]);
 
   if (!open) return null;
 
-  const update = (key: keyof QuoteFormValues, value: string) => {
+  const update = (key: keyof QuoteContacts, value: string) => {
     setForm((current) => ({ ...current, [key]: value }));
   };
 
   const submit = () => {
-    if (!form.name.trim() || !form.phone.trim() || !form.email.trim()) {
-      setError('Укажите имя, телефон и email.');
-      return;
-    }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
-      setError('Проверьте адрес email.');
-      return;
-    }
-
-    const payload = {
-      ...form,
+    const contacts: QuoteContacts = {
       name: form.name.trim(),
       phone: form.phone.trim(),
       email: form.email.trim(),
       city: form.city.trim(),
       comment: form.comment.trim(),
-      summary,
-      createdAt: new Date().toISOString(),
     };
-
-    try {
-      const raw = localStorage.getItem(REQUESTS_KEY);
-      const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-      localStorage.setItem(REQUESTS_KEY, JSON.stringify([payload, ...list].slice(0, 20)));
-    } catch {
-      // localStorage может быть недоступен — форма всё равно подтверждается.
+    if (!contacts.name || !contacts.phone || !contacts.email) {
+      setError('Укажите имя, телефон и email.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contacts.email)) {
+      setError('Проверьте адрес email.');
+      return;
     }
 
+    saveQuoteRequest(contacts, summary);
+    setError(undefined);
     setForm(emptyForm);
     onSubmitted();
   };
 
   return (
     <div className="ui-dialog" role="presentation">
-      <div className="ui-dialog__backdrop" onClick={onClose} />
+      <div className="ui-dialog__backdrop" onClick={close} />
       <div
         ref={trapRef}
         className="ui-dialog__panel send-quote"
@@ -160,7 +145,7 @@ export const SendQuoteDialog = ({ open, summary, onClose, onSubmitted }: Props) 
         )}
 
         <div className="ui-dialog__actions">
-          <Button variant="secondary" onClick={onClose}>
+          <Button variant="secondary" onClick={close}>
             Отмена
           </Button>
           <Button variant="primary" onClick={submit}>

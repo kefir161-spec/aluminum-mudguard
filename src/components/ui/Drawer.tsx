@@ -13,14 +13,14 @@ type Props = {
 };
 
 export const Drawer = ({ open, onClose, title, side = 'right', children }: Props) => {
-  const { isMounted, isInteractive, surfaceState } = useControlledDisclosure(open, 'drawer');
-  const trapRef = useFocusTrap(isInteractive);
+  const { isMounted, isOpen, surfaceState } = useControlledDisclosure(open, 'drawer');
+  const trapRef = useFocusTrap(isOpen);
 
   useEffect(() => {
     if (!isMounted) return undefined;
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && isInteractive) onClose();
+      if (event.key === 'Escape' && isOpen) onClose();
     };
 
     document.body.style.overflow = 'hidden';
@@ -29,7 +29,7 @@ export const Drawer = ({ open, onClose, title, side = 'right', children }: Props
       document.body.style.overflow = '';
       document.removeEventListener('keydown', onKeyDown);
     };
-  }, [isMounted, isInteractive, onClose]);
+  }, [isMounted, isOpen, onClose]);
 
   if (!isMounted) return null;
 

@@ -9,10 +9,10 @@ import type { ProductConfig } from './types';
  */
 
 /** Масштаб отрисовки листа: пикселей на миллиметр листа. */
-export const SHEET_PX_PER_MM = 3;
+const SHEET_PX_PER_MM = 3;
 
 /** Формат A3 (горизонтальный) по ГОСТ 2.301. */
-export const SHEET_A3 = {
+const SHEET_A3 = {
   widthMm: 420,
   heightMm: 297,
 } as const;
@@ -49,49 +49,6 @@ export const ESKD_ORG_NAME = 'Алюминиевые решётки';
 /** mm → px листа. */
 export const mm = (value: number): number => value * SHEET_PX_PER_MM;
 
-/**
- * Стандартный ряд масштабов уменьшения по ГОСТ 2.302 (как доли «изображение/натура»).
- * Также допускаются масштаб 1:1 и масштабы увеличения.
- */
-const REDUCTION_SCALES: number[] = [
-  1, 1 / 2, 1 / 2.5, 1 / 4, 1 / 5, 1 / 10, 1 / 15, 1 / 20, 1 / 25, 1 / 40, 1 / 50, 1 / 75, 1 / 100,
-  1 / 200, 1 / 400, 1 / 500, 1 / 800, 1 / 1000,
-];
-
-const ENLARGE_SCALES: number[] = [2, 2.5, 4, 5, 10];
-
-/**
- * Подбор ближайшего стандартного масштаба, не превышающего естественный коэффициент.
- * @param naturalRatio коэффициент «изображение/натура» при вписывании в область.
- */
-export const snapStandardScale = (naturalRatio: number): number => {
-  if (naturalRatio >= 1) {
-    let best = 1;
-    for (const ratio of ENLARGE_SCALES) {
-      if (ratio <= naturalRatio) best = ratio;
-    }
-    return best;
-  }
-  let best = REDUCTION_SCALES[REDUCTION_SCALES.length - 1];
-  for (const ratio of REDUCTION_SCALES) {
-    if (ratio <= naturalRatio + 1e-9) {
-      best = ratio;
-      break;
-    }
-  }
-  return best;
-};
-
-/** Форматирование масштаба для основной надписи: «1:10», «2:1». */
-export const formatScaleLabel = (ratio: number): string => {
-  if (ratio >= 1) {
-    const value = Number(ratio.toFixed(2));
-    return `${value}:1`;
-  }
-  const denominator = Number((1 / ratio).toFixed(2));
-  return `1:${denominator}`;
-};
-
 const hashCode = (value: string): number => {
   let hash = 0;
   for (let i = 0; i < value.length; i += 1) {
@@ -117,13 +74,3 @@ export const deriveProductName = (config: ProductConfig): string => {
 
 /** Наименование документа (вторая строка графы 1). */
 export const ESKD_DOCUMENT_TITLE = 'Условная схема для сборки ковра';
-
-/** Форматирование даты для основной надписи: ДД.ММ.ГГ. */
-export const formatEskdDate = (iso: string): string => {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  const dd = String(date.getDate()).padStart(2, '0');
-  const mm2 = String(date.getMonth() + 1).padStart(2, '0');
-  const yy = String(date.getFullYear()).slice(-2);
-  return `${dd}.${mm2}.${yy}`;
-};

@@ -11,14 +11,6 @@ node_modules
 dist
 dist-ssr
 *.local
-__pycache__/
-*.pyc
-
-# Local research, generated drawings and previews
-drawings/
-tmp_optima_research/
-tmp_pdf_preview/
-scripts/make_rounded_carpet_drawing.py
 
 # Editor directories and files
 .vscode/*

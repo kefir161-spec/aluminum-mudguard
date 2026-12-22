@@ -1,19 +1,12 @@
-import type { ProductConfig } from './types';
+import type { CalculationResult, ProductConfig } from './types';
 import {
   CABLE_EDGE_OFFSET_MAX_MM,
   CABLE_EDGE_OFFSET_MIN_MM,
   CABLE_SPACING_MAX_MM,
   CABLE_SPACING_MIN_MM,
   MAX_CABLES,
-  MODULE_GAP_MM,
-  PLANK_HEIGHT_MM,
   PLANK_WIDTH_MM,
-  PIT_INSET_MM,
-  SCRAPER_HEIGHT_MM,
   SCRAPER_WIDTH_MM,
-  MIN_ORDER_DIMENSION_MM,
-  MAX_CARPET_LENGTH_MM,
-  MAX_CARPET_WIDTH_MM,
 } from './constants';
 import {
   getScraperEdgeWarnings,
@@ -24,7 +17,7 @@ import {
 import { formatWidthGapWarning } from './layoutGap';
 import { spacerFitLimitMm } from './gapFit';
 
-export const validateConfig = (config: ProductConfig): string[] => {
+const validateConfig = (config: ProductConfig): string[] => {
   const warnings: string[] = [];
 
   if (config.strips.length === 0) {
@@ -51,7 +44,7 @@ export const validateConfig = (config: ProductConfig): string[] => {
 
 export const validateConfigWithCalculation = (
   config: ProductConfig,
-  calculation: ReturnType<typeof import('./calculations').calculateConfig>,
+  calculation: CalculationResult,
 ): string[] => {
   const warnings = validateConfig(config);
 
@@ -104,17 +97,4 @@ export const validateConfigWithCalculation = (
   warnings.unshift(...getScraperEdgeWarnings(config.strips, layoutComplete));
 
   return warnings;
-};
-
-export const productionConstants = {
-  plankHeightMm: PLANK_HEIGHT_MM,
-  scraperHeightMm: SCRAPER_HEIGHT_MM,
-  moduleHeightMm: 20,
-  defaultStripWidthMm: PLANK_WIDTH_MM,
-  scraperWidthMm: SCRAPER_WIDTH_MM,
-  moduleGapMm: MODULE_GAP_MM,
-  pitInsetMm: PIT_INSET_MM,
-  minOrderDimensionMm: MIN_ORDER_DIMENSION_MM,
-  maxCarpetWidthMm: MAX_CARPET_WIDTH_MM,
-  maxCarpetLengthMm: MAX_CARPET_LENGTH_MM,
 };
