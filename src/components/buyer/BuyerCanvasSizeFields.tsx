@@ -51,7 +51,7 @@ export const BuyerPitNote = ({ config }: { config: ProductConfig }) => {
   const matLength = effectiveCarpetDimension(config.orderWidthMm, 'pit');
   return (
     <p className="buyer-pit-note">
-      Указан размер приямка. Ковёр будет на {PIT_INSET_MM} мм меньше с каждой стороны: {matWidth} × {matLength} мм.
+      Указан размер приямка. Ковёр будет меньше на {PIT_INSET_MM} мм по ширине и длине: {matWidth} × {matLength} мм.
     </p>
   );
 };
