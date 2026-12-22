@@ -2,6 +2,7 @@ import type { OptimaColorId, OptimaPresetId, OptimaProConfig } from './types';
 
 export type OptimaKitPreset = {
   id: Exclude<OptimaPresetId, 'custom'>;
+  shortName: string;
   name: string;
   cols: number;
   rows: number;
@@ -16,6 +17,7 @@ export type OptimaKitPreset = {
 export const OPTIMA_KIT_PRESETS: OptimaKitPreset[] = [
   {
     id: 'mini',
+    shortName: 'Mini',
     name: 'Mini 600×900',
     cols: 5,
     rows: 3,
@@ -23,6 +25,7 @@ export const OPTIMA_KIT_PRESETS: OptimaKitPreset[] = [
   },
   {
     id: 'standard',
+    shortName: 'Standard',
     name: 'Standard 750×900',
     cols: 5,
     rows: 4,
@@ -30,6 +33,7 @@ export const OPTIMA_KIT_PRESETS: OptimaKitPreset[] = [
   },
   {
     id: 'max',
+    shortName: 'Max',
     name: 'Max 900×1200',
     cols: 7,
     rows: 5,
@@ -65,3 +69,7 @@ export const findKitPreset = (cols: number, rows: number) =>
       (preset.cols === cols && preset.rows === rows) ||
       (preset.cols === rows && preset.rows === cols),
   );
+
+/** Название размера для сводки: пресет или ручной габарит. */
+export const optimaSizeSummaryName = (cols: number, rows: number): string =>
+  findKitPreset(cols, rows)?.shortName ?? 'Свой размер';

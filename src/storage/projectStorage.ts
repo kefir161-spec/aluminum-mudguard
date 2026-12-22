@@ -2,7 +2,9 @@ import { normalizeOptimaConfig } from '../domain/optima/createConfig';
 import type { AnyProjectConfig, OptimaProConfig, ProductConfig } from '../domain/types';
 import { isOptimaProConfig } from '../domain/types';
 
-const STORAGE_KEY = 'mudguard-projects-v1';
+import { isBuyerMode } from '../app/uiMode';
+
+const STORAGE_KEY = isBuyerMode() ? 'mudguard-projects-buyer-v3' : 'mudguard-projects-v1';
 
 type StorageShape = {
   projects: AnyProjectConfig[];

@@ -32,9 +32,10 @@ type Props = {
   config: ProductConfig;
   calculation: CalculationResult;
   forExport?: boolean;
+  hideFitNotes?: boolean;
 };
 
-export const DrawingSheet = ({ config, calculation, forExport = false }: Props) => {
+export const DrawingSheet = ({ config, calculation, forExport = false, hideFitNotes = false }: Props) => {
   const width = SHEET_WIDTH_PX;
   const height = SHEET_HEIGHT_PX;
   const cableLayout = calculation.cableLayout;
@@ -44,7 +45,7 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
   const isPit = config.dimensionSource === 'pit';
   const pitRemainder = Math.round(calculation.remainderMm * 10) / 10;
   const sizeInfoLines =
-    (isPit ? 3 + (pitRemainder !== 0 ? 1 : 0) : 1) +
+    (hideFitNotes ? 1 : isPit ? 3 + (pitRemainder !== 0 ? 1 : 0) : 1) +
     (calculation.kantEnabled ? 1 : 0) +
     1;
 
@@ -202,7 +203,7 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
           y={layout.lengthDimY}
           objectY1={outerBottom}
           objectY2={outerBottom}
-          label={`${Math.round(matLayout.overallLengthMm)}`}
+          label={`${Math.round(hideFitNotes ? config.orderLengthMm : matLayout.overallLengthMm)}`}
         />
         <VerticalDimension
           x={widthDimX}
@@ -210,7 +211,7 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
           y2={outerBottom}
           objectX1={outerRight}
           objectX2={outerRight}
-          label={`${Math.round(drawnWidthMm)}`}
+          label={`${Math.round(hideFitNotes ? config.orderWidthMm : drawnWidthMm)}`}
         />
 
         {legendAnchors.length > 0 && (
@@ -242,6 +243,7 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
           width={layout.rightColW}
           config={config}
           calculation={calculation}
+          hideFitNotes={hideFitNotes}
         />
 
         <DrawingSpecTable
@@ -249,6 +251,7 @@ export const DrawingSheet = ({ config, calculation, forExport = false }: Props) 
           y={layout.specY}
           calculation={calculation}
           cableCount={cableCount}
+          hideFitNotes={hideFitNotes}
         />
 
         <TitleBlock

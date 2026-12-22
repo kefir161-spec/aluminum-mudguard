@@ -17,6 +17,10 @@ type Props = {
   onStripRemove: (stripId: string) => void;
   isFullscreen?: boolean;
   viewport?: { width: number; height: number };
+  hideRemainder?: boolean;
+  hideDimensions?: boolean;
+  sizeFactor?: number;
+  align?: 'start' | 'center';
 };
 
 const getStripStroke = (stripId: string, selectedStripId: string | undefined): { stroke: string; strokeWidth: number } => {
@@ -32,8 +36,12 @@ export const TopViewRenderer = ({
   onStripRemove,
   isFullscreen = false,
   viewport,
+  hideRemainder = false,
+  hideDimensions = false,
+  sizeFactor = TOP_VIEW_MAT_SIZE_FACTOR,
+  align = 'start',
 }: Props) => {
-  const chrome = getTopViewChrome(isFullscreen, viewport);
+  const chrome = getTopViewChrome(isFullscreen, viewport, { buyer: hideDimensions });
   const drawable = getTopViewDrawable(chrome);
   const layout = buildLayoutGeometry(
     config,
@@ -41,7 +49,7 @@ export const TopViewRenderer = ({
     drawable.height,
     drawable.originX,
     drawable.originY,
-    { fit: 'contain', align: 'start', sizeFactor: TOP_VIEW_MAT_SIZE_FACTOR },
+    { fit: 'contain', align, sizeFactor },
   );
   const lengthPxPerMm = getLengthPxPerMm(layout.matWidthPx, config.totalLengthMm);
   const layoutRects = layout.rects;
@@ -64,11 +72,11 @@ export const TopViewRenderer = ({
       width="100%"
       height="100%"
       viewBox={`0 0 ${chrome.viewWidth} ${chrome.viewHeight}`}
-      preserveAspectRatio="xMidYMin meet"
+      preserveAspectRatio={hideDimensions ? 'xMidYMid meet' : 'xMidYMin meet'}
       className="renderer-svg renderer-svg--fill"
     >
       <ProfileTextureDefs widthScale={layout.scale} lengthPxPerMm={lengthPxPerMm} />
-      {chrome.showTitle && (
+      {chrome.showTitle && !hideDimensions && (
         <text x={chrome.titleX} y={chrome.titleY} textAnchor="start" className="top-view-title">
           Вид сверху
           {config.dimensionSource === 'pit'
@@ -180,7 +188,7 @@ export const TopViewRenderer = ({
         );
       })}
 
-      {config.strips.length > 0 && remainderMm > 0 && (
+      {!hideRemainder && config.strips.length > 0 && remainderMm > 0 && (
         <g className="remainder-zone">
           <rect
             x={layout.matX}
@@ -214,24 +222,28 @@ export const TopViewRenderer = ({
         />
       )}
 
-      <HorizontalDimension
-        x1={layout.outerX}
-        x2={layout.outerX + layout.outerWidthPx}
-        y={layout.outerY - 16}
-        objectY1={layout.outerY}
-        objectY2={layout.outerY}
-        label={`Ширина ${layout.overallLengthMm.toFixed(0)}`}
-      />
+      {!hideDimensions && (
+        <>
+          <HorizontalDimension
+            x1={layout.outerX}
+            x2={layout.outerX + layout.outerWidthPx}
+            y={layout.outerY - 16}
+            objectY1={layout.outerY}
+            objectY2={layout.outerY}
+            label={`Ширина ${layout.overallLengthMm.toFixed(0)}`}
+          />
 
-      <VerticalDimension
-        x={layout.outerX - 18}
-        y1={layout.outerY}
-        y2={layout.outerY + layout.outerHeightPx}
-        objectX1={layout.outerX}
-        objectX2={layout.outerX}
-        label={`Длина ${layout.overallWidthMm.toFixed(0)}`}
-        labelOffset={-8}
-      />
+          <VerticalDimension
+            x={layout.outerX - 18}
+            y1={layout.outerY}
+            y2={layout.outerY + layout.outerHeightPx}
+            objectX1={layout.outerX}
+            objectX2={layout.outerX}
+            label={`Длина ${layout.overallWidthMm.toFixed(0)}`}
+            labelOffset={-8}
+          />
+        </>
+      )}
 
     </svg>
   );

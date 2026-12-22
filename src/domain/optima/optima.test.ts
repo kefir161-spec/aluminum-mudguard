@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateOptima } from './calculate';
 import { createOptimaProConfig } from './createConfig';
+import { optimaSizeSummaryName } from './presets';
 import { resolveOptimaDiscount } from './discount';
 import { overallSizeMm, snapMmToModules } from './geometry';
 import { moduleTextureRotationDeg } from './moduleLayout';
@@ -74,6 +75,14 @@ describe('optima discount', () => {
     expect(resolveOptimaDiscount(60_000).discountPercent).toBe(15);
     expect(resolveOptimaDiscount(100_000).managerBonusEligible).toBe(false);
     expect(resolveOptimaDiscount(100_001).managerBonusEligible).toBe(true);
+  });
+});
+
+describe('optima size summary', () => {
+  it('отделяет имя пресета от ручного размера', () => {
+    expect(optimaSizeSummaryName(5, 3)).toBe('Mini');
+    expect(optimaSizeSummaryName(3, 5)).toBe('Mini');
+    expect(optimaSizeSummaryName(6, 4)).toBe('Свой размер');
   });
 });
 

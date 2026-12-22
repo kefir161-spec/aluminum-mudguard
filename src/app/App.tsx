@@ -24,7 +24,12 @@ import { ConfirmDialog } from '../components/ui/ConfirmDialog';
 import { Drawer } from '../components/ui/Drawer';
 import { ToastProvider } from '../components/ui/Toast';
 import { useToast } from '../components/ui/useToast';
-import { calculateConfig } from '../domain/calculations';
+import { BuyerOptimaPalette } from '../components/buyer/BuyerOptimaPanels';
+import { BuyerOrderPanel } from '../components/buyer/BuyerOrderPanel';
+import { BuyerPresetPanel } from '../components/buyer/BuyerPresetPanel';
+import { SendQuoteDialog } from '../components/buyer/SendQuoteDialog';
+import { calculateConfig, formatMoney } from '../domain/calculations';
+import { splitDisplayedPrice } from '../domain/priceDisplay';
 import { calculateOptima } from '../domain/optima/calculate';
 import { layoutPresets } from '../domain/presets';
 import type { DimensionSource, ProfileGrade } from '../domain/types';
@@ -34,6 +39,7 @@ import { exportDrawingPdf, exportDrawingPng } from '../export/drawingExport';
 import { DrawingSheet } from '../renderers/DrawingSheet';
 import { OptimaDrawingSheet } from '../renderers/optima/OptimaDrawingSheet';
 import { useConfiguratorStore } from '../store/configuratorStore';
+import { resolveUiMode } from './uiMode';
 
 type MobileSheet = 'profiles' | 'params' | 'calc' | null;
 
@@ -67,12 +73,12 @@ function AppContent() {
     setOptimaKantColor,
     setOptimaModuleLayout,
     paintOptimaModule,
-    paintOptimaKant,
     applyOptimaKitPreset,
     clearOptimaPaint,
     undoLastChange,
     newProject,
     saveCurrentProject,
+    persistDraft,
     saveAsVariant,
     loadProject,
     deleteProject,
@@ -80,6 +86,7 @@ function AppContent() {
   } = useConfiguratorStore();
 
   const { showToast } = useToast();
+  const isBuyer = resolveUiMode() === 'buyer';
   const productKind = getProjectKind(config);
   const isOptima = isOptimaProConfig(config);
   const aluminumConfig = isAluminumConfig(config) ? config : null;
@@ -111,7 +118,9 @@ function AppContent() {
   const [isLeftDrawerOpen, setIsLeftDrawerOpen] = useState(false);
   const [mobileSheet, setMobileSheet] = useState<MobileSheet>(null);
   const [isClearConfirmOpen, setIsClearConfirmOpen] = useState(false);
+  const [optimaBrushOn, setOptimaBrushOn] = useState(false);
   const [isManagerBonusOpen, setIsManagerBonusOpen] = useState(false);
+  const [isQuoteOpen, setIsQuoteOpen] = useState(false);
   const [selectedGrade, setSelectedGrade] = useState<ProfileGrade>('standard');
   const [lastSavedUpdatedAt, setLastSavedUpdatedAt] = useState<string | undefined>(config.updatedAt);
   const wasManagerBonusEligibleRef = useRef(false);
@@ -152,12 +161,22 @@ function AppContent() {
   };
 
   useEffect(() => {
+    if (isBuyer) return;
     const eligible = Boolean(optimaCalculation?.managerBonusEligible);
     if (eligible && !wasManagerBonusEligibleRef.current) {
       setIsManagerBonusOpen(true);
     }
     wasManagerBonusEligibleRef.current = eligible;
-  }, [optimaCalculation?.managerBonusEligible]);
+  }, [isBuyer, optimaCalculation?.managerBonusEligible]);
+
+  useEffect(() => {
+    if (!isBuyer) return;
+    persistDraft();
+  }, [isBuyer, persistDraft, config]);
+
+  useEffect(() => {
+    if (isBuyer && activeTab === 'spec') setActiveTab('constructor');
+  }, [isBuyer, activeTab, setActiveTab]);
 
   const handleDimension = (
     key: 'orderWidthMm' | 'orderLengthMm' | 'defaultStripWidthMm' | 'cableEdgeOffsetMm' | 'dimensionSource',
@@ -195,6 +214,13 @@ function AppContent() {
   };
 
   const handleClearAll = () => {
+    if (isBuyer) {
+      newProject(isOptima ? 'Новый проект Optima Pro' : 'Новый проект');
+      setOptimaBrushOn(false);
+      setIsClearConfirmOpen(false);
+      showToast('Настройки сброшены', 'neutral');
+      return;
+    }
     if (isOptima) {
       clearOptimaPaint();
       setIsClearConfirmOpen(false);
@@ -208,6 +234,7 @@ function AppContent() {
 
   const handleSwitchKind = (kind: typeof productKind) => {
     if (kind === productKind) return;
+    setOptimaBrushOn(false);
     switchProductKind(kind);
     const next = useConfiguratorStore.getState().config;
     const saved = useConfiguratorStore.getState().projects.find((item) => item.id === next.id);
@@ -249,44 +276,117 @@ function AppContent() {
     }
   };
 
+  const renderBuyerOrderPanel = (compact = false) => {
+    if (!isBuyer) return null;
+    if (isOptima && optimaCalculation) {
+      return (
+        <BuyerOrderPanel
+          kind="optima"
+          compact={compact}
+          config={config}
+          calculation={optimaCalculation}
+          onCarpetCount={setCarpetCount}
+          onSend={() => setIsQuoteOpen(true)}
+        />
+      );
+    }
+    if (aluminumConfig && aluminumCalculation) {
+      return (
+        <BuyerOrderPanel
+          kind="aluminum"
+          compact={compact}
+          config={aluminumConfig}
+          calculation={aluminumCalculation}
+          hasFill={aluminumConfig.strips.length > 0}
+          onCarpetCount={setCarpetCount}
+          onOuterKant={setHasOuterKant}
+          onPit={(enabled) => handleDimension('dimensionSource', enabled ? 'pit' : 'carpet')}
+          onSend={() => setIsQuoteOpen(true)}
+        />
+      );
+    }
+    return null;
+  };
+
+  const buyerOrderPanel = renderBuyerOrderPanel();
+  const buyerOrderPanelCompact = renderBuyerOrderPanel(true);
+
   const propertiesPanel = isOptima ? (
-    <OptimaPropertiesPanel
-      config={config}
-      onSizeMm={setOptimaSizeMm}
-      onHasKant={setOptimaHasKant}
-      onCarpetCount={setCarpetCount}
-      onClientName={(value) => setProjectMeta('clientName', value)}
-      onManagerName={(value) => setProjectMeta('managerName', value)}
-      onDrawingComment={(value) => setProjectMeta('drawingComment', value)}
-    />
+    isBuyer ? (
+      buyerOrderPanel
+    ) : (
+      <OptimaPropertiesPanel
+        config={config}
+        onSizeMm={setOptimaSizeMm}
+        onHasKant={setOptimaHasKant}
+        onCarpetCount={setCarpetCount}
+        onClientName={(value) => setProjectMeta('clientName', value)}
+        onManagerName={(value) => setProjectMeta('managerName', value)}
+        onDrawingComment={(value) => setProjectMeta('drawingComment', value)}
+      />
+    )
   ) : aluminumConfig && aluminumCalculation ? (
-    <PropertiesPanel
-      config={aluminumConfig}
-      cableLayout={aluminumCalculation.cableLayout}
-      selectedStrip={selectedStrip}
-      onDimension={handleDimension}
-      onCableLayout={setCableLayout}
-      onFitToOrderSize={setFitToOrderSize}
-      onNarrowWidthDiscount={setNarrowWidthDiscountEnabled}
-      onOuterKant={setHasOuterKant}
-      onCarpetCount={setCarpetCount}
-      onClientName={(value) => setProjectMeta('clientName', value)}
-      onManagerName={(value) => setProjectMeta('managerName', value)}
-      onDrawingComment={(value) => setProjectMeta('drawingComment', value)}
-      onUpdateStrip={(key, value) => updateSelectedStrip({ [key]: value })}
-      onSelectStripId={selectStrip}
-    />
+    isBuyer ? (
+      buyerOrderPanel
+    ) : (
+      <PropertiesPanel
+        config={aluminumConfig}
+        cableLayout={aluminumCalculation.cableLayout}
+        selectedStrip={selectedStrip}
+        onDimension={handleDimension}
+        onCableLayout={setCableLayout}
+        onFitToOrderSize={setFitToOrderSize}
+        onNarrowWidthDiscount={setNarrowWidthDiscountEnabled}
+        onOuterKant={setHasOuterKant}
+        onCarpetCount={setCarpetCount}
+        onClientName={(value) => setProjectMeta('clientName', value)}
+        onManagerName={(value) => setProjectMeta('managerName', value)}
+        onDrawingComment={(value) => setProjectMeta('drawingComment', value)}
+        onUpdateStrip={(key, value) => updateSelectedStrip({ [key]: value })}
+        onSelectStripId={selectStrip}
+      />
+    )
   ) : null;
 
+  const applyBuyerPreset = (presetId: string) => {
+    applyPreset(layoutPresets.find((item) => item.id === presetId) ?? layoutPresets[0]);
+  };
+
   const profilesContent = isOptima ? (
-    <OptimaPalette
-      config={config}
-      onBrushColor={setOptimaBrushColor}
-      onBaseColor={setOptimaBaseColor}
-      onKantColor={setOptimaKantColor}
-      onModuleLayout={setOptimaModuleLayout}
-      onPreset={applyOptimaKitPreset}
-      onClearPaint={() => setIsClearConfirmOpen(true)}
+    isBuyer ? (
+      <BuyerOptimaPalette
+        config={config}
+        brushOn={optimaBrushOn}
+        onBrushOn={setOptimaBrushOn}
+        onBrushColor={setOptimaBrushColor}
+        onBaseColor={setOptimaBaseColor}
+        onKantColor={setOptimaKantColor}
+        onHasKant={setOptimaHasKant}
+        onModuleLayout={setOptimaModuleLayout}
+        onPreset={applyOptimaKitPreset}
+        onClearPaint={clearOptimaPaint}
+        onReset={() => setIsClearConfirmOpen(true)}
+      />
+    ) : (
+      <OptimaPalette
+        config={config}
+        onBrushColor={setOptimaBrushColor}
+        onBaseColor={setOptimaBaseColor}
+        onKantColor={setOptimaKantColor}
+        onModuleLayout={setOptimaModuleLayout}
+        onPreset={applyOptimaKitPreset}
+        onClearPaint={() => setIsClearConfirmOpen(true)}
+      />
+    )
+  ) : isBuyer ? (
+    <BuyerPresetPanel
+      selectedPatternKey={
+        aluminumConfig && aluminumConfig.strips.length > 0
+          ? aluminumConfig.layoutPattern?.join('-')
+          : undefined
+      }
+      onApply={applyBuyerPreset}
+      onReset={() => setIsClearConfirmOpen(true)}
     />
   ) : (
     <>
@@ -312,8 +412,16 @@ function AppContent() {
     </>
   );
 
+  const canSendQuote = isOptima || Boolean(aluminumConfig && aluminumConfig.strips.length > 0);
+
+  const quoteSummary = isOptima && optimaCalculation
+    ? `Optima Pro ${optimaCalculation.overallWidthMm}×${optimaCalculation.overallLengthMm} мм, ${formatMoney(splitDisplayedPrice(optimaCalculation.totalPrice, optimaCalculation.carpetCount).total)} ₽`
+    : aluminumCalculation
+      ? `Алюминий ${aluminumConfig?.orderLengthMm}×${aluminumConfig?.orderWidthMm} мм, ${formatMoney(splitDisplayedPrice(aluminumCalculation.totalPrice.standard, aluminumCalculation.carpetCount).total)} ₽`
+      : '';
+
   return (
-    <div className="app-root">
+    <div className={`app-root${isBuyer ? ' app-root--buyer' : ''}`}>
       {isNewProjectModalOpen && (
         <AppModal
           kind="newProject"
@@ -326,26 +434,38 @@ function AppContent() {
 
       <ConfirmDialog
         open={isClearConfirmOpen}
-        title={isOptima ? 'Сбросить покраску?' : 'Очистить полотно?'}
+        title={isBuyer ? 'Сбросить настройки?' : isOptima ? 'Сбросить покраску?' : 'Очистить полотно?'}
         message={
-          isOptima
-            ? 'Цвета ячеек будут сброшены к базовому. Отменить нельзя.'
-            : 'Полотно будет очищено. Отменить это действие нельзя.'
+          isBuyer
+            ? 'Размер, цвета и параметры заказа вернутся к начальным.'
+            : isOptima
+              ? 'Цвета ячеек будут сброшены к базовому. Отменить нельзя.'
+              : 'Полотно будет очищено. Отменить это действие нельзя.'
         }
-        confirmLabel={isOptima ? 'Сбросить' : 'Очистить'}
+        confirmLabel={isBuyer || isOptima ? 'Сбросить' : 'Очистить'}
         variant="danger"
         onConfirm={handleClearAll}
         onCancel={() => setIsClearConfirmOpen(false)}
       />
 
       <ConfirmDialog
-        open={isManagerBonusOpen}
+        open={isManagerBonusOpen && !isBuyer}
         title="Дополнительная скидка"
         message="Поздравляем, у вас дополнительная скидка. Уточняйте у менеджера."
         confirmLabel="Понятно"
         cancelLabel="Закрыть"
         onConfirm={() => setIsManagerBonusOpen(false)}
         onCancel={() => setIsManagerBonusOpen(false)}
+      />
+
+      <SendQuoteDialog
+        open={isQuoteOpen}
+        summary={quoteSummary}
+        onClose={() => setIsQuoteOpen(false)}
+        onSubmitted={() => {
+          setIsQuoteOpen(false);
+          showToast('Контакты сохранены. Заявка менеджеру пока не отправляется.', 'neutral');
+        }}
       />
 
       <TopBar
@@ -362,6 +482,9 @@ function AppContent() {
         isExporting={isExporting}
         statusMessage={statusMessage}
         isDirty={isDirty}
+        buyer={isBuyer}
+        canSendQuote={canSendQuote}
+        onSendQuote={() => setIsQuoteOpen(true)}
       />
 
       <div className="app-workspace">
@@ -373,13 +496,26 @@ function AppContent() {
           type="button"
           className="left-panel-toggle"
           onClick={() => setIsLeftDrawerOpen(true)}
-          aria-label={isOptima ? 'Открыть панель Optima Pro' : 'Открыть панель профилей'}
+          aria-label={
+            isBuyer
+              ? isOptima
+                ? 'Открыть комплектацию Optima Pro'
+                : 'Открыть комплектацию'
+              : isOptima
+                ? 'Открыть панель Optima Pro'
+                : 'Открыть панель профилей'
+          }
         >
           <Layers3 size={18} aria-hidden />
+          <span>{isBuyer ? (isOptima ? 'Optima' : 'Комплектация') : isOptima ? 'Optima' : 'Профили'}</span>
         </button>
 
         <main className="center-panel">
-          <Tabs activeTab={activeTab} onChange={setActiveTab} />
+          <Tabs
+            activeTab={isBuyer && activeTab === 'spec' ? 'constructor' : activeTab}
+            onChange={setActiveTab}
+            buyer={isBuyer}
+          />
           <section
             key={activeTab}
             className={`canvas-area${activeTab === 'drawing' ? ' canvas-area--drawing' : ''}`}
@@ -392,16 +528,21 @@ function AppContent() {
                 <OptimaConstructorView
                   config={config}
                   onPaintCell={paintOptimaModule}
-                  onPaintKant={paintOptimaKant}
+                  paintEnabled={!isBuyer || optimaBrushOn}
+                  buyer={isBuyer}
+                  onSizeMm={setOptimaSizeMm}
                 />
               ) : (
                 aluminumConfig && (
                   <ConstructorView
                     config={aluminumConfig}
-                    selectedStripId={selectedStripId}
+                    selectedStripId={isBuyer ? undefined : selectedStripId}
                     onStripClick={handleStripClick}
                     onStripRemove={removeStrip}
                     onOpenHelp={() => setIsHelpDrawerOpen(true)}
+                    buyer={isBuyer}
+                    onBuyerWidthMm={(value) => handleDimension('orderLengthMm', value)}
+                    onBuyerLengthMm={(value) => handleDimension('orderWidthMm', value)}
                   />
                 )
               ))}
@@ -412,45 +553,57 @@ function AppContent() {
                 ) : (
                   aluminumConfig &&
                   aluminumCalculation && (
-                    <DrawingSheet config={aluminumConfig} calculation={aluminumCalculation} forExport={false} />
+                    <DrawingSheet
+                      config={aluminumConfig}
+                      calculation={aluminumCalculation}
+                      forExport={false}
+                      hideFitNotes={isBuyer}
+                    />
                   )
                 )}
               </div>
             )}
             {activeTab === 'spec' &&
+              !isBuyer &&
               (isOptima && optimaCalculation ? (
                 <OptimaSpecPanel config={config} calculation={optimaCalculation} />
               ) : (
                 aluminumConfig &&
-                aluminumCalculation && (
-                  <SpecPanel config={aluminumConfig} calculation={aluminumCalculation} />
-                )
+                aluminumCalculation && <SpecPanel config={aluminumConfig} calculation={aluminumCalculation} />
               ))}
           </section>
         </main>
 
         <aside className="right-panel" aria-label="Параметры и расчёт">
-          {propertiesPanel}
-          <div className="right-panel__calc">
-            {isOptima && optimaCalculation ? (
-              <OptimaCalculationPanel calculation={optimaCalculation} />
-            ) : (
-              aluminumCalculation && (
-                <CalculationPanel
-                  calculation={aluminumCalculation}
-                  warnings={warnings}
-                  onOpenHelp={() => setIsHelpDrawerOpen(true)}
-                  selectedGrade={selectedGrade}
-                  onGradeChange={setSelectedGrade}
-                />
-              )
-            )}
-          </div>
+          {isBuyer ? (
+            buyerOrderPanel
+          ) : (
+            <>
+              {propertiesPanel}
+              <div className="right-panel__calc">
+                {isOptima && optimaCalculation ? (
+                  <OptimaCalculationPanel calculation={optimaCalculation} />
+                ) : (
+                  aluminumCalculation && (
+                    <CalculationPanel
+                      calculation={aluminumCalculation}
+                      warnings={warnings}
+                      onOpenHelp={() => setIsHelpDrawerOpen(true)}
+                      selectedGrade={selectedGrade}
+                      onGradeChange={setSelectedGrade}
+                    />
+                  )
+                )}
+              </div>
+            </>
+          )}
         </aside>
       </div>
 
       <div className="mobile-sticky-summary">
-        {isOptima && optimaCalculation ? (
+        {isBuyer ? (
+          buyerOrderPanelCompact
+        ) : isOptima && optimaCalculation ? (
           <OptimaCalculationSummary
             calculation={optimaCalculation}
             compact
@@ -479,7 +632,7 @@ function AppContent() {
           onClick={() => setMobileSheet((prev) => (prev === 'profiles' ? null : 'profiles'))}
         >
           <Layers3 size={20} aria-hidden />
-          <span>{isOptima ? 'Optima' : 'Профили'}</span>
+          <span>{isOptima ? 'Optima' : isBuyer ? 'Комплект' : 'Профили'}</span>
         </button>
         <button
           type="button"
@@ -521,13 +674,13 @@ function AppContent() {
         }
         side="right"
       >
-        <HelpGuide productKind={productKind} />
+        <HelpGuide productKind={productKind} buyer={isBuyer} />
       </Drawer>
 
       <Drawer
         open={isLeftDrawerOpen}
         onClose={() => setIsLeftDrawerOpen(false)}
-        title={isOptima ? 'Optima Pro' : 'Профили'}
+        title={isOptima ? 'Optima Pro' : isBuyer ? 'Комплектация' : 'Профили'}
         side="left"
       >
         {profilesContent}
@@ -536,7 +689,7 @@ function AppContent() {
       <BottomSheet
         open={mobileSheet === 'profiles'}
         onClose={() => setMobileSheet(null)}
-        title={isOptima ? 'Optima Pro' : 'Профили'}
+        title={isOptima ? 'Optima Pro' : isBuyer ? 'Комплектация' : 'Профили'}
       >
         {profilesContent}
       </BottomSheet>
@@ -546,7 +699,9 @@ function AppContent() {
       </BottomSheet>
 
       <BottomSheet open={mobileSheet === 'calc'} onClose={() => setMobileSheet(null)} title="Расчёт и итог">
-        {isOptima && optimaCalculation ? (
+        {isBuyer ? (
+          buyerOrderPanel
+        ) : isOptima && optimaCalculation ? (
           <OptimaCalculationPanel calculation={optimaCalculation} />
         ) : (
           aluminumCalculation && (
@@ -567,7 +722,12 @@ function AppContent() {
         ) : (
           aluminumConfig &&
           aluminumCalculation && (
-            <DrawingSheet config={aluminumConfig} calculation={aluminumCalculation} forExport />
+            <DrawingSheet
+              config={aluminumConfig}
+              calculation={aluminumCalculation}
+              forExport
+              hideFitNotes={isBuyer}
+            />
           )
         )}
       </div>

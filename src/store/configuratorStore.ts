@@ -110,11 +110,12 @@ type StoreState = {
   setOptimaKantColor: (color: OptimaColorId) => void;
   setOptimaModuleLayout: (layout: OptimaModuleLayout) => void;
   paintOptimaModule: (col: number, row: number) => void;
-  paintOptimaKant: () => void;
   applyOptimaKitPreset: (presetId: 'mini' | 'standard' | 'max') => void;
   clearOptimaPaint: () => void;
   newProject: (projectName?: string) => void;
   saveCurrentProject: () => void;
+  /** Черновик покупателя: пишет текущий конфиг без смены updatedAt. */
+  persistDraft: () => void;
   /** Снимок текущего проекта в слот A/B (локально, без смены открытого). */
   saveAsVariant: (slot: 'A' | 'B') => void;
   loadProject: (projectId: string) => void;
@@ -170,7 +171,8 @@ const createAluminumProject = (): ProductConfig => {
   const now = new Date().toISOString();
   const orderWidthMm = 1000;
   const orderLengthMm = 1500;
-  const carpet = resolveCarpetDimensions(orderWidthMm, orderLengthMm, 'carpet');
+  const dimensionSource = 'carpet' as const;
+  const carpet = resolveCarpetDimensions(orderWidthMm, orderLengthMm, dimensionSource);
 
   return {
     kind: 'aluminum',
@@ -184,7 +186,7 @@ const createAluminumProject = (): ProductConfig => {
     orderLengthMm,
     totalWidthMm: carpet.totalWidthMm,
     totalLengthMm: carpet.totalLengthMm,
-    dimensionSource: 'carpet',
+    dimensionSource,
     defaultStripWidthMm: productionConstants.defaultStripWidthMm,
     layoutPattern: ['rubber', 'pile'],
     cableEdgeOffsetMm: CABLE_EDGE_OFFSET_DEFAULT_MM,
@@ -207,11 +209,13 @@ const withAluminumUpdatedAt = (config: ProductConfig): ProductConfig => ({
 const touchConfig = (config: AnyProjectConfig): AnyProjectConfig =>
   isOptimaProConfig(config) ? withOptimaUpdatedAt(config) : withAluminumUpdatedAt(config);
 
+const createDefaultProject = () => createAluminumProject();
+
 const initialStorage = loadStorage();
 const initialRaw =
   initialStorage.projects.find((item) => item.id === initialStorage.lastOpenedProjectId) ??
   initialStorage.projects[0] ??
-  createAluminumProject();
+  createDefaultProject();
 const initialProject = normalizeAny(initialRaw);
 
 export const useConfiguratorStore = create<StoreState>((set, get) => {
@@ -718,20 +722,6 @@ export const useConfiguratorStore = create<StoreState>((set, get) => {
     });
   },
 
-  paintOptimaKant: () => {
-    const state = get();
-    if (!isOptimaProConfig(state.config)) return;
-    if (!state.config.hasKant) return;
-    if (state.config.kantColor === state.config.brushColor) return;
-    pushUndo();
-    set({
-      config: withOptimaUpdatedAt({
-        ...state.config,
-        kantColor: state.config.brushColor,
-      }),
-    });
-  },
-
   applyOptimaKitPreset: (presetId) => {
     if (!isOptimaProConfig(get().config)) return;
     pushUndo();
@@ -796,6 +786,14 @@ export const useConfiguratorStore = create<StoreState>((set, get) => {
     }));
   },
 
+  persistDraft: () => {
+    const current = get().config;
+    upsertProject(current);
+    set((state) => ({
+      projects: [current, ...state.projects.filter((item) => item.id !== current.id)],
+    }));
+  },
+
   saveAsVariant: (slot) => {
     const state = get();
     const kind = getProjectKind(state.config);
@@ -837,7 +835,7 @@ export const useConfiguratorStore = create<StoreState>((set, get) => {
       const projects = state.projects.filter((project) => project.id !== projectId);
       const config =
         state.config.id === projectId
-          ? normalizeAny(projects[0] ?? createAluminumProject())
+          ? normalizeAny(projects[0] ?? createDefaultProject())
           : state.config;
       return {
         projects,

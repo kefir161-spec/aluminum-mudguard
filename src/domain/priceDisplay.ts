@@ -26,3 +26,13 @@ export const PROFILE_GRADE_LABEL: Record<ProfileGrade, string> = {
  * «без доставки» — явное условие; НДС/монтаж не утверждаем без коммерции.
  */
 export const PRICE_WITHOUT_DELIVERY_NOTE = 'без доставки';
+
+/** Целые рубли: цена одного ковра × количество = показанная сумма. */
+export const splitDisplayedPrice = (
+  total: number,
+  count: number,
+): { unit: number; total: number } => {
+  const safeCount = Math.max(1, Math.round(count));
+  const unit = Math.round(total / safeCount);
+  return { unit, total: unit * safeCount };
+};

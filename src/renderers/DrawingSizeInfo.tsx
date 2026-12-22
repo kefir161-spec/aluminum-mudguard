@@ -8,13 +8,14 @@ type Props = {
   config: ProductConfig;
   calculation: CalculationResult;
   width?: number;
+  hideFitNotes?: boolean;
 };
 
 const LINE_HEIGHT_MM = 6;
 const FONT_SIZE = 14;
 
 /** Размеры заказа / приямка, кант и количество на листе. Порядок осей: ширина×длина. */
-export const DrawingSizeInfo = ({ x, y, config, calculation, width }: Props) => {
+export const DrawingSizeInfo = ({ x, y, config, calculation, width, hideFitNotes = false }: Props) => {
   const isPit = config.dimensionSource === 'pit';
   const measure = formatMatSizePair(config.orderLengthMm, config.orderWidthMm);
   const target = formatMatSizePair(config.totalLengthMm, config.totalWidthMm);
@@ -27,14 +28,16 @@ export const DrawingSizeInfo = ({ x, y, config, calculation, width }: Props) => 
   const carpetCount = calculation.carpetCount || 1;
   const remainder = Math.round(calculation.remainderMm * 10) / 10;
 
-  const lines: string[] = isPit
-    ? [
-        `Замер приямка ${measure}`,
-        `Целевой габарит ${target}`,
-        `По раскладке ${layout}`,
-        ...(remainder !== 0 ? [`Расхождение ${remainder > 0 ? '+' : ''}${remainder} мм`] : []),
-      ]
-    : [`Запрашиваемый размер ковра ${measure}`];
+  const lines: string[] = hideFitNotes
+    ? [`Размер ${measure}`]
+    : isPit
+      ? [
+          `Замер приямка ${measure}`,
+          `Целевой габарит ${target}`,
+          `По раскладке ${layout}`,
+          ...(remainder !== 0 ? [`Расхождение ${remainder > 0 ? '+' : ''}${remainder} мм`] : []),
+        ]
+      : [`Запрашиваемый размер ковра ${measure}`];
 
   if (withKant) lines.push(`Размер с кантом ${withKant}`);
   lines.push(`Кол-во: ${carpetCount} шт.`);

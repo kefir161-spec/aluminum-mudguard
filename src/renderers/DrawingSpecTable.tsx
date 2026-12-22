@@ -9,14 +9,15 @@ type Props = {
   y: number;
   calculation: CalculationResult;
   cableCount: number;
+  hideFitNotes?: boolean;
 };
 
 /** Таблица комплектации алюминиевого ковра. */
-export const DrawingSpecTable = ({ x, y, calculation, cableCount }: Props) => (
+export const DrawingSpecTable = ({ x, y, calculation, cableCount, hideFitNotes = false }: Props) => (
   <SheetSpecTable
     x={x}
     y={y}
     rows={buildSpecRows(calculation, cableCount)}
-    fitLine={buildDrawingFitLine(calculation)}
+    fitLine={buildDrawingFitLine(calculation, hideFitNotes)}
   />
 );

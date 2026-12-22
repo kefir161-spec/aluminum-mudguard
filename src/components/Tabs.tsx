@@ -1,5 +1,5 @@
 import { Calculator, FileText, Layers3 } from 'lucide-react';
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react';
 
 type TabId = 'constructor' | 'drawing' | 'spec';
 
@@ -14,11 +14,13 @@ const tabs: Tab[] = [
 type Props = {
   activeTab: TabId;
   onChange: (tab: TabId) => void;
+  buyer?: boolean;
 };
 
 type IndicatorStyle = { left: number; width: number };
 
-export const Tabs = ({ activeTab, onChange }: Props) => {
+export const Tabs = ({ activeTab, onChange, buyer = false }: Props) => {
+  const visibleTabs = useMemo(() => (buyer ? tabs.filter((tab) => tab.id !== 'spec') : tabs), [buyer]);
   const tabListRef = useRef<HTMLDivElement>(null);
   const [indicator, setIndicator] = useState<IndicatorStyle | null>(null);
 
@@ -36,23 +38,23 @@ export const Tabs = ({ activeTab, onChange }: Props) => {
       left: buttonRect.left - containerRect.left,
       width: buttonRect.width,
     });
-  }, [activeTab]);
+  }, [activeTab, visibleTabs.length]);
 
   const onKeyDown = useCallback(
     (event: React.KeyboardEvent, index: number) => {
       let nextIndex: number;
-      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % visibleTabs.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + visibleTabs.length) % visibleTabs.length;
       else if (event.key === 'Home') nextIndex = 0;
-      else if (event.key === 'End') nextIndex = tabs.length - 1;
+      else if (event.key === 'End') nextIndex = visibleTabs.length - 1;
       else return;
 
       event.preventDefault();
-      onChange(tabs[nextIndex].id);
+      onChange(visibleTabs[nextIndex].id);
       const buttons = tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
       buttons?.[nextIndex]?.focus();
     },
-    [onChange],
+    [onChange, visibleTabs],
   );
 
   return (
@@ -60,11 +62,14 @@ export const Tabs = ({ activeTab, onChange }: Props) => {
       {indicator && (
         <div
           className="view-tabs__indicator"
-          style={{ left: indicator.left, width: indicator.width }}
+          style={{
+            width: indicator.width,
+            transform: `translateX(${indicator.left}px)`,
+          }}
           aria-hidden
         />
       )}
-      {tabs.map((tab, index) => {
+      {visibleTabs.map((tab, index) => {
         const Icon = tab.icon;
         const isActive = activeTab === tab.id;
         return (

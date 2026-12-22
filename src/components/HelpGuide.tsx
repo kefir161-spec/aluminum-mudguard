@@ -3,6 +3,7 @@ import type { ProductKind } from '../domain/types';
 
 type Props = {
   productKind: ProductKind;
+  buyer?: boolean;
 };
 
 const AluminumGuide = () => (
@@ -142,8 +143,7 @@ const OptimaGuide = () => (
           <p>
             В «Optima Pro» выберите «Стандартная» или «Ромбом». В раскладке «Ромбом» соседние модули
             поворачиваются на 90°. Доступны RAL 9005, 7037 и 8025: задайте базовый цвет, цвет канта и
-            углов, затем выберите цвет кисти и нажимайте на модули. «Сбросить покраску» вернёт
-            базовый цвет.
+            углов. Кисть красит только модули. «Сбросить покраску» вернёт базовый цвет.
           </p>
         </div>
       </li>
@@ -179,5 +179,68 @@ const OptimaGuide = () => (
   </div>
 );
 
-export const HelpGuide = ({ productKind }: Props) =>
-  productKind === 'optimaPro' ? <OptimaGuide /> : <AluminumGuide />;
+const BuyerAluminumGuide = () => (
+  <div className="help-guide">
+    <p className="help-guide__lead">Три шага: размер, комплектация, отправка расчёта менеджеру.</p>
+    <ol className="help-guide__steps">
+      <li>
+        <Ruler size={18} aria-hidden />
+        <div>
+          <strong>Укажите размер</strong>
+          <p>Укажите ширину и длину над схемой.</p>
+        </div>
+      </li>
+      <li>
+        <Layers3 size={18} aria-hidden />
+        <div>
+          <strong>Выберите комплектацию</strong>
+          <p>Нажмите нужную комплектацию слева.</p>
+        </div>
+      </li>
+      <li>
+        <FileDown size={18} aria-hidden />
+        <div>
+          <strong>Отправьте расчёт</strong>
+          <p>Проверьте цену и нажмите «Оставить контакты».</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+);
+
+const BuyerOptimaGuide = () => (
+  <div className="help-guide">
+    <p className="help-guide__lead">Задайте размер, выберите цвета и отправьте расчёт.</p>
+    <ol className="help-guide__steps">
+      <li>
+        <Ruler size={18} aria-hidden />
+        <div>
+          <strong>Укажите размер</strong>
+          <p>Укажите ширину и длину над схемой или выберите размер ковра.</p>
+        </div>
+      </li>
+      <li>
+        <LayoutGrid size={18} aria-hidden />
+        <div>
+          <strong>Выберите укладку и цвета</strong>
+          <p>
+            Выберите рисунок укладки, цвет модулей и обрамление. Для отдельных модулей включите кисть
+            и нажмите на модуль.
+          </p>
+        </div>
+      </li>
+      <li>
+        <FileDown size={18} aria-hidden />
+        <div>
+          <strong>Отправьте расчёт</strong>
+          <p>Нажмите «Оставить контакты».</p>
+        </div>
+      </li>
+    </ol>
+  </div>
+);
+
+export const HelpGuide = ({ productKind, buyer = false }: Props) => {
+  if (buyer) return productKind === 'optimaPro' ? <BuyerOptimaGuide /> : <BuyerAluminumGuide />;
+  return productKind === 'optimaPro' ? <OptimaGuide /> : <AluminumGuide />;
+};

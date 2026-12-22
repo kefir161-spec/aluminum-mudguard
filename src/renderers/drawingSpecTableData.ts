@@ -33,7 +33,11 @@ export const buildSpecRows = (calculation: CalculationResult, cableCount: number
   return rows;
 };
 
-export const buildDrawingFitLine = (calculation: CalculationResult): string | undefined => {
+export const buildDrawingFitLine = (
+  calculation: CalculationResult,
+  hideFitNotes = false,
+): string | undefined => {
+  if (hideFitNotes) return undefined;
   if (!calculation.fitToOrderSize) return undefined;
 
   if (!calculation.fitApplied) return undefined;

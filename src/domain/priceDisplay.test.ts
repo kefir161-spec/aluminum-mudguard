@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { calculateConfig } from './calculations';
-import { getOverallAreaM2, getProfileAreaM2, getGradeSurcharge } from './priceDisplay';
+import {
+  getOverallAreaM2,
+  getProfileAreaM2,
+  getGradeSurcharge,
+  splitDisplayedPrice,
+} from './priceDisplay';
 import type { ProductConfig } from './types';
 import { getStripNominalWidth } from './layoutRules';
 
@@ -37,5 +42,12 @@ describe('priceDisplay', () => {
     expect(profiles).toBeGreaterThan(1);
     expect(getGradeSurcharge(calculation)).toBeGreaterThan(0);
     expect(calculation.totalPrice.standard).toBeCloseTo(20204, 0);
+  });
+
+  it('согласует цену ковра, количество и сумму в целых рублях', () => {
+    const shown = splitDisplayedPrice(73030.761, 2);
+    expect(shown.unit).toBe(36515);
+    expect(shown.total).toBe(73030);
+    expect(shown.unit * 2).toBe(shown.total);
   });
 });

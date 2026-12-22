@@ -1,8 +1,8 @@
 import type { CalculationResult, ProductConfig } from '../domain/types';
 import { formatMoney, formatNumber } from '../domain/calculations';
+import { getOverallAreaM2, getProfileAreaM2 } from '../domain/priceDisplay';
 import { formatCarpetCountSuffix } from '../domain/carpetCount';
 import { formatMatSizePair } from '../domain/dimensionLabels';
-import { getOverallAreaM2, getProfileAreaM2 } from '../domain/priceDisplay';
 import { moduleDefinitions } from '../domain/moduleDefinitions';
 
 type Props = {
@@ -20,6 +20,7 @@ export const SpecPanel = ({ config, calculation }: Props) => {
         calculation.cableLayout.spacingsMm.length ? `, шаг ${calculation.cableLayout.spacingsMm.join(', ')} мм` : ''
       }`
     : 'не размещены';
+  const labelSpan = 6;
 
   return (
     <div className="spec-panel">
@@ -83,7 +84,7 @@ export const SpecPanel = ({ config, calculation }: Props) => {
             )}
             {calculation.narrowWidthDiscountApplied && (
               <tr className="spec-summary-row">
-                <td colSpan={6} className="spec-summary-label">
+                <td colSpan={labelSpan} className="spec-summary-label">
                   Скидка −{calculation.narrowWidthDiscountPercent}%
                 </td>
                 <td colSpan={2} className="spec-group">
@@ -95,7 +96,7 @@ export const SpecPanel = ({ config, calculation }: Props) => {
               </tr>
             )}
             <tr className="spec-summary-row spec-summary-row--total">
-              <td colSpan={6} className="spec-summary-label">
+              <td colSpan={labelSpan} className="spec-summary-label">
                 Итого{forCarpets ? ` ${forCarpets}` : ''}
               </td>
               <td colSpan={2} className="spec-group">

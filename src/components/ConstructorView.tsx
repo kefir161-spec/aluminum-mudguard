@@ -5,8 +5,14 @@ import { useConstructorFullscreen } from '../hooks/useConstructorFullscreen';
 import { useElementSize } from '../hooks/useElementSize';
 import { useStripKeyboardNavigation } from '../hooks/useStripKeyboardNavigation';
 import { buildLayoutGeometry } from '../renderers/layoutGeometry';
-import { getTopViewChrome, getTopViewDrawable, TOP_VIEW_MAT_SIZE_FACTOR } from '../renderers/topViewLayout';
+import {
+  getTopViewChrome,
+  getTopViewDrawable,
+  getTopViewScreenPlacement,
+  TOP_VIEW_MAT_SIZE_FACTOR,
+} from '../renderers/topViewLayout';
 import { TopViewRenderer } from '../renderers/TopViewRenderer';
+import { BuyerCanvasSizeFields, BuyerPitNote } from './buyer/BuyerCanvasSizeFields';
 import { IconButton } from './ui/IconButton';
 import { Button } from './ui/Button';
 
@@ -18,9 +24,21 @@ type Props = {
   onStripClick: (stripId: string) => void;
   onStripRemove: (stripId: string) => void;
   onOpenHelp: () => void;
+  buyer?: boolean;
+  onBuyerWidthMm?: (value: number) => void;
+  onBuyerLengthMm?: (value: number) => void;
 };
 
-export const ConstructorView = ({ config, selectedStripId, onStripClick, onStripRemove, onOpenHelp }: Props) => {
+export const ConstructorView = ({
+  config,
+  selectedStripId,
+  onStripClick,
+  onStripRemove,
+  onOpenHelp,
+  buyer = false,
+  onBuyerWidthMm,
+  onBuyerLengthMm,
+}: Props) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   const toggleBtnRef = useRef<HTMLButtonElement>(null);
@@ -94,12 +112,23 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
     .filter(Boolean)
     .join(' ');
 
+  const sizeFieldsStacked = buyer;
+  const buyerStageAspect = useMemo(() => {
+    if (!buyer) return undefined;
+    const layout = buildLayoutGeometry(config, 1000, 1000, 0, 0, {
+      fit: 'contain',
+      align: 'center',
+      sizeFactor: 1,
+    });
+    return `${layout.overallLengthMm} / ${layout.overallWidthMm}`;
+  }, [buyer, config]);
+
   const emptyGuideStyle = useMemo(() => {
     if (config.strips.length > 0) return undefined;
     const viewport = renderProfile.viewport;
     if (!viewport) return undefined;
 
-    const chrome = getTopViewChrome(renderProfile.isFullscreen, viewport);
+    const chrome = getTopViewChrome(renderProfile.isFullscreen, viewport, { buyer });
     const drawable = getTopViewDrawable(chrome);
     const layout = buildLayoutGeometry(
       config,
@@ -107,22 +136,19 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
       drawable.height,
       drawable.originX,
       drawable.originY,
-      { fit: 'contain', align: 'start', sizeFactor: TOP_VIEW_MAT_SIZE_FACTOR },
+      { fit: 'contain', align: buyer ? 'center' : 'start', sizeFactor: buyer ? 1 : TOP_VIEW_MAT_SIZE_FACTOR },
     );
 
-    // SVG: viewBox = chrome, preserveAspectRatio xMidYMin meet
-    const scale = Math.min(viewport.width / chrome.viewWidth, viewport.height / chrome.viewHeight);
-    const offsetX = (viewport.width - chrome.viewWidth * scale) / 2;
-    const offsetY = 0;
-    const centerX = offsetX + (layout.outerX + layout.outerWidthPx / 2) * scale;
-    const centerY = offsetY + (layout.outerY + layout.outerHeightPx / 2) * scale;
+    const { scale, toX, toY } = getTopViewScreenPlacement(viewport, chrome, buyer);
+    const centerX = toX(layout.outerX + layout.outerWidthPx / 2);
+    const centerY = toY(layout.outerY + layout.outerHeightPx / 2);
 
     return {
       left: centerX,
       top: centerY,
       width: Math.max(160, Math.min(390, layout.outerWidthPx * scale - 24)),
     };
-  }, [config, renderProfile.isFullscreen, renderProfile.viewport]);
+  }, [buyer, config, renderProfile.isFullscreen, renderProfile.viewport]);
 
   return (
     <div className="constructor-view-root">
@@ -139,21 +165,42 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
         className={containerClassName}
         onTransitionEnd={handleTransitionEnd}
       >
-        <div ref={canvasRef} className="constructor-canvas">
+        <div className={`constructor-canvas${sizeFieldsStacked ? ' constructor-canvas--stacked' : ''}`}>
+          {sizeFieldsStacked && onBuyerWidthMm && onBuyerLengthMm && (
+            <BuyerCanvasSizeFields
+              config={config}
+              onWidthMm={onBuyerWidthMm}
+              onLengthMm={onBuyerLengthMm}
+            />
+          )}
+          <div
+            ref={canvasRef}
+            className="constructor-canvas__stage"
+            style={
+              buyer && buyerStageAspect && !renderProfile.isFullscreen
+                ? { ['--buyer-stage-aspect' as string]: buyerStageAspect }
+                : undefined
+            }
+          >
           <TopViewRenderer
             config={config}
             selectedStripId={selectedStripId}
-            onStripClick={onStripClick}
-            onStripRemove={onStripRemove}
+            onStripClick={buyer ? () => undefined : onStripClick}
+            onStripRemove={buyer ? () => undefined : onStripRemove}
             isFullscreen={renderProfile.isFullscreen}
             viewport={renderProfile.viewport}
+            hideRemainder={buyer}
+            hideDimensions={buyer}
+            sizeFactor={buyer ? 1 : TOP_VIEW_MAT_SIZE_FACTOR}
+            align={buyer ? 'center' : 'start'}
           />
           {config.strips.length === 0 && (
             <div className="constructor-empty-guide" style={emptyGuideStyle}>
-              <h2>Соберите первый ковёр</h2>
+              <h2>{buyer ? 'Выберите комплектацию' : 'Соберите первый ковёр'}</h2>
               <p>
-                В «Параметры» укажите размеры. В «Профили» добавьте нужную последовательность и
-                нажмите «Автозаполнить остаток» — или выберите готовую комбинацию.
+                {buyer
+                  ? 'Укажите ширину и длину.'
+                  : 'В «Параметры» укажите размеры. В «Профили» добавьте нужную последовательность и нажмите «Автозаполнить остаток» — или выберите готовую комбинацию.'}
               </p>
               <Button variant="primary" size="sm" onClick={onOpenHelp}>
                 <BookOpen size={15} aria-hidden />
@@ -161,6 +208,8 @@ export const ConstructorView = ({ config, selectedStripId, onStripClick, onStrip
               </Button>
             </div>
           )}
+          </div>
+          {buyer && <BuyerPitNote config={config} />}
         </div>
 
         <div className={`constructor-toolbar${isOverlayActive ? ' constructor-toolbar--floating' : ''}`}>

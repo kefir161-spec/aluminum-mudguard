@@ -33,6 +33,9 @@ type Props = {
   isExporting?: boolean;
   statusMessage?: TopBarStatus;
   isDirty?: boolean;
+  buyer?: boolean;
+  canSendQuote?: boolean;
+  onSendQuote?: () => void;
 };
 
 export const TopBar = ({
@@ -49,6 +52,9 @@ export const TopBar = ({
   isExporting = false,
   statusMessage,
   isDirty = false,
+  buyer = false,
+  canSendQuote = true,
+  onSendQuote,
 }: Props) => {
   const projectTitle = projectName.trim() || 'Название проекта';
 
@@ -62,41 +68,44 @@ export const TopBar = ({
       </div>
 
       <div className="topbar__mode" role="group" aria-label="Режим изделия">
-        <button
-          type="button"
-          className={`topbar__mode-btn${productKind === 'aluminum' ? ' topbar__mode-btn--active' : ''}`}
-          onClick={() => onProductKind('aluminum')}
-          disabled={isExporting}
-          aria-pressed={productKind === 'aluminum'}
-          title="Алюминиевый ковёр"
-        >
-          <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Алюминиевый ковёр</span>
-          <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Алюм.</span>
-        </button>
-        <button
-          type="button"
-          className={`topbar__mode-btn${productKind === 'optimaPro' ? ' topbar__mode-btn--active' : ''}`}
-          onClick={() => onProductKind('optimaPro')}
-          disabled={isExporting}
-          aria-pressed={productKind === 'optimaPro'}
-          title="Модульный ковёр Optima Pro"
-        >
-          <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Модульный ковёр Optima Pro</span>
-          <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Optima</span>
-        </button>
+        {(['aluminum', 'optimaPro'] as const).map((kind) => (
+          <button
+            key={kind}
+            type="button"
+            className={`topbar__mode-btn${productKind === kind ? ' topbar__mode-btn--active' : ''}`}
+            onClick={() => onProductKind(kind)}
+            disabled={isExporting}
+            aria-pressed={productKind === kind}
+            title={kind === 'aluminum' ? 'Алюминиевый ковёр' : 'Модульный ковёр Optima Pro'}
+          >
+            {kind === 'aluminum' ? (
+              <>
+                <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Алюминиевый ковёр</span>
+                <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Алюм.</span>
+              </>
+            ) : (
+              <>
+                <span className="topbar__mode-btn-label topbar__mode-btn-label--full">Модульный ковёр Optima Pro</span>
+                <span className="topbar__mode-btn-label topbar__mode-btn-label--short">Optima</span>
+              </>
+            )}
+          </button>
+        ))}
       </div>
 
-      <input
-        className="topbar__project-input"
-        value={projectName}
-        size={Math.min(36, Math.max(14, (projectName || 'Название проекта').length + 2))}
-        onChange={(event) => onProjectName(event.target.value)}
-        aria-label="Название проекта"
-        placeholder="Название проекта"
-        title={projectTitle}
-      />
+      {!buyer && (
+        <input
+          className="topbar__project-input"
+          value={projectName}
+          size={Math.min(36, Math.max(14, (projectName || 'Название проекта').length + 2))}
+          onChange={(event) => onProjectName(event.target.value)}
+          aria-label="Название проекта"
+          placeholder="Название проекта"
+          title={projectTitle}
+        />
+      )}
 
-      <SaveStatusIndicator isDirty={isDirty} />
+      {!buyer && <SaveStatusIndicator isDirty={isDirty} />}
 
       {statusMessage && (
         <p className={`topbar__message topbar__message--${statusMessage.tone ?? 'success'}`} role="status">
@@ -115,18 +124,29 @@ export const TopBar = ({
           <CircleHelp size={16} aria-hidden />
           <span>Как работать</span>
         </Button>
-        <Button variant="secondary" onClick={onOpenProjects} disabled={isExporting} className="topbar__btn-projects">
-          <FolderOpen size={16} aria-hidden />
-          <span>Проекты</span>
-        </Button>
-        <Button variant="secondary" onClick={onNewProject} disabled={isExporting} className="topbar__btn-new">
-          <FilePlus size={16} aria-hidden />
-          <span>Новый</span>
-        </Button>
-        <Button variant="primary" onClick={onSave} disabled={isExporting} loading={isExporting} className="topbar__btn-save">
-          <Save size={16} aria-hidden />
-          <span>Сохранить</span>
-        </Button>
+        {!buyer && (
+          <Button variant="secondary" onClick={onOpenProjects} disabled={isExporting} className="topbar__btn-projects">
+            <FolderOpen size={16} aria-hidden />
+            <span>Проекты</span>
+          </Button>
+        )}
+        {!buyer && (
+          <Button
+            variant="secondary"
+            onClick={onNewProject}
+            disabled={isExporting}
+            className="topbar__btn-new"
+          >
+            <FilePlus size={16} aria-hidden />
+            <span>Новый</span>
+          </Button>
+        )}
+        {!buyer && (
+          <Button variant="primary" onClick={onSave} disabled={isExporting} loading={isExporting} className="topbar__btn-save">
+            <Save size={16} aria-hidden />
+            <span>Сохранить</span>
+          </Button>
+        )}
         <DropdownMenu
           trigger={
             <Button variant="secondary" disabled={isExporting} className="topbar__btn-export">
@@ -156,9 +176,15 @@ export const TopBar = ({
       </div>
 
       <div className="topbar__actions-compact">
-        <Button variant="primary" onClick={onSave} disabled={isExporting} size="sm">
-          <Save size={16} aria-hidden />
-        </Button>
+        {buyer ? (
+          <Button variant="primary" onClick={onSendQuote} disabled={isExporting || !canSendQuote} size="sm">
+            Контакты
+          </Button>
+        ) : (
+          <Button variant="primary" onClick={onSave} disabled={isExporting} size="sm">
+            <Save size={16} aria-hidden />
+          </Button>
+        )}
         <DropdownMenu
           trigger={
             <Button variant="secondary" size="sm" disabled={isExporting}>
@@ -171,14 +197,18 @@ export const TopBar = ({
             <CircleHelp size={16} aria-hidden />
             Как работать
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={onOpenProjects}>
-            <FolderOpen size={16} aria-hidden />
-            Проекты
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={onNewProject}>
-            <FilePlus size={16} aria-hidden />
-            Новый проект
-          </DropdownMenuItem>
+          {!buyer && (
+            <DropdownMenuItem onClick={onOpenProjects}>
+              <FolderOpen size={16} aria-hidden />
+              Проекты
+            </DropdownMenuItem>
+          )}
+          {!buyer && (
+            <DropdownMenuItem onClick={onNewProject}>
+              <FilePlus size={16} aria-hidden />
+              Новый проект
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onClick={onExportPdf}>
             <FileText size={16} aria-hidden />
             Экспорт PDF

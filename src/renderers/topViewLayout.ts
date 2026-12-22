@@ -17,13 +17,34 @@ const DEFAULT_VIEW_HEIGHT = 460;
 /** Доля области рисования, занимаемая полотном в конструкторе. */
 export const TOP_VIEW_MAT_SIZE_FACTOR = 0.96;
 
+export type TopViewChromeOptions = {
+  buyer?: boolean;
+};
+
 export const getTopViewChrome = (
   isFullscreen: boolean,
   viewport?: { width: number; height: number },
+  options?: TopViewChromeOptions,
 ): TopViewChrome => {
   const hasViewport = viewport && viewport.width > 0 && viewport.height > 0;
   const viewWidth = hasViewport ? viewport.width : DEFAULT_VIEW_WIDTH;
   const viewHeight = hasViewport ? viewport.height : DEFAULT_VIEW_HEIGHT;
+
+  if (options?.buyer) {
+    const compact = viewWidth < 560;
+    return {
+      viewWidth,
+      viewHeight,
+      marginX: compact ? 8 : 12,
+      marginTop: compact ? 8 : 12,
+      marginBottom: compact ? 8 : 12,
+      dimTop: 0,
+      dimLeft: 0,
+      titleX: 8,
+      titleY: 14,
+      showTitle: false,
+    };
+  }
 
   if (isFullscreen) {
     return {
@@ -63,5 +84,22 @@ export const getTopViewDrawable = (chrome: TopViewChrome): { width: number; heig
     height: Math.max(height, 1),
     originX: chrome.marginX + chrome.dimLeft,
     originY: chrome.marginTop + chrome.dimTop,
+  };
+};
+
+export const getTopViewScreenPlacement = (
+  viewport: { width: number; height: number },
+  chrome: TopViewChrome,
+  centered: boolean,
+) => {
+  const scale = Math.min(viewport.width / chrome.viewWidth, viewport.height / chrome.viewHeight);
+  const offsetX = (viewport.width - chrome.viewWidth * scale) / 2;
+  const offsetY = centered ? (viewport.height - chrome.viewHeight * scale) / 2 : 0;
+  return {
+    scale,
+    offsetX,
+    offsetY,
+    toX: (x: number) => offsetX + x * scale,
+    toY: (y: number) => offsetY + y * scale,
   };
 };
